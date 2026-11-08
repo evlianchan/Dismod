@@ -1,0 +1,286 @@
+const express = require("express");
+const http = require("http");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const multer = require("multer");
+const Database = require("better-sqlite3");
+const { Server } = require("socket.io");
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+const PORT = process.env.PORT || 3000;
+const SECRET = process.env.JWT_SECRET || "change-this-secret-before-deploying";
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
+const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
+const AVATAR_DIR = path.join(DATA_DIR, "avatars");
+
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(AVATAR_DIR, { recursive: true });
+
+const db = new Database(path.join(DATA_DIR, "chat.sqlite"));
+db.pragma("journal_mode = WAL");
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+ password_hash TEXT NOT NULL,
+ avatar_url TEXT DEFAULT NULL,
+ bio TEXT DEFAULT '',
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS friendships (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ user_id INTEGER NOT NULL,
+ friend_id INTEGER NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(user_id, friend_id)
+);
+CREATE TABLE IF NOT EXISTS messages (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ sender_id INTEGER NOT NULL,
+ receiver_id INTEGER NOT NULL,
+ body TEXT,
+ image_path TEXT,
+ edited INTEGER DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS messages_pair ON messages(sender_id, receiver_id, id);
+`);
+
+try {
+  db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT DEFAULT NULL;");
+} catch (e) {}
+
+try {
+  db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT '';");
+} catch (e) {}
+
+try {
+  db.exec("ALTER TABLE messages ADD COLUMN edited INTEGER DEFAULT 0;");
+} catch (e) {}
+
+app.use(express.json({ limit: "1mb" }));
+app.use("/uploads", express.static(UPLOAD_DIR));
+app.use("/avatars", express.static(AVATAR_DIR));
+app.use(express.static(path.join(__dirname, "public")));
+
+const storage = multer.diskStorage({
+  destination: (_req, file, cb) => {
+    if (file.fieldname === "avatar") {
+      cb(null, AVATAR_DIR);
+    } else {
+      cb(null, UPLOAD_DIR);
+    }
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase().slice(0, 10);
+    cb(null, crypto.randomUUID() + ext);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!/^image\/(png|jpeg|jpg|gif|webp)$/.test(file.mimetype)) {
+      return cb(new Error("مسموح برفع الصور فقط."));
+    }
+    cb(null, true);
+  }
+});
+
+function tokenFor(user) {
+  return jwt.sign({ id: user.id, username: user.username }, SECRET, { expiresIn: "30d" });
+}
+
+function auth(req, res, next) {
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  try {
+    req.user = jwt.verify(token, SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: "يرجى تسجيل الدخول مجدداً." });
+  }
+}
+
+function safeUser(row) {
+  if (!row) return null;
+  return { id: row.id, username: row.username, avatarUrl: row.avatar_url || null, bio: row.bio || "" };
+}
+
+app.post("/api/register", async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username))
+    return res.status(400).json({ error: "اسم المستخدم يجب أن يكون بين 3 و 20 حرفاً." });
+  if (password.length < 6 || password.length > 72)
+    return res.status(400).json({ error: "كلمة المرور يجب أن تكون بين 6 و 72 حرفاً." });
+  try {
+    const hash = await bcrypt.hash(password, 12);
+    const result = db.prepare("INSERT INTO users(username,password_hash) VALUES(?,?)").run(username, hash);
+    const user = { id: Number(result.lastInsertRowid), username, avatarUrl: null, bio: "" };
+    res.json({ token: tokenFor(user), user });
+  } catch (e) {
+    if (String(e).includes("UNIQUE")) return res.status(409).json({ error: "اسم المستخدم هذا مُستعمل بالفعل." });
+    res.status(500).json({ error: "تعذّر إنشاء الحساب." });
+  }
+});
+
+app.post("/api/login", async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  const row = db.prepare("SELECT * FROM users WHERE username = ? COLLATE NOCASE").get(username);
+  if (!row || !(await bcrypt.compare(password, row.password_hash)))
+    return res.status(401).json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." });
+  const user = safeUser(row);
+  res.json({ token: tokenFor(user), user });
+});
+
+app.get("/api/me", auth, (req, res) => {
+  const row = db.prepare("SELECT id, username, avatar_url, bio FROM users WHERE id = ?").get(req.user.id);
+  if (!row) return res.status(404).json({ error: "المستخدم غير موجود." });
+  res.json({ user: safeUser(row) });
+});
+
+app.post("/api/profile", auth, upload.single("avatar"), (req, res) => {
+  const bio = String(req.body.bio !== undefined ? req.body.bio : "").trim().slice(0, 200);
+  
+  if (req.file) {
+    const avatarUrl = "/avatars/" + req.file.filename;
+    db.prepare("UPDATE users SET avatar_url = ?, bio = ? WHERE id = ?").run(avatarUrl, bio, req.user.id);
+  } else {
+    db.prepare("UPDATE users SET bio = ? WHERE id = ?").run(bio, req.user.id);
+  }
+
+  const updatedUser = db.prepare("SELECT id, username, avatar_url, bio FROM users WHERE id = ?").get(req.user.id);
+  const safe = safeUser(updatedUser);
+  io.emit("user-updated", safe);
+  res.json({ user: safe });
+});
+
+app.get("/api/friends", auth, (req, res) => {
+  const rows = db.prepare(`SELECT u.id, u.username, u.avatar_url, u.bio FROM friendships f JOIN users u ON u.id=f.friend_id
+    WHERE f.user_id=? ORDER BY u.username COLLATE NOCASE`).all(req.user.id);
+  res.json({ friends: rows.map(safeUser) });
+});
+
+app.post("/api/friends", auth, (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const friend = db.prepare("SELECT id, username, avatar_url, bio FROM users WHERE username=? COLLATE NOCASE").get(username);
+  if (!friend) return res.status(404).json({ error: "لم يتم العثور على حساب بهذا الاسم." });
+  if (friend.id === req.user.id) return res.status(400).json({ error: "لا يمكنك إضافة نفسك كصديق." });
+  try {
+    const add = db.transaction(() => {
+      db.prepare("INSERT OR IGNORE INTO friendships(user_id,friend_id) VALUES(?,?)").run(req.user.id, friend.id);
+      db.prepare("INSERT OR IGNORE INTO friendships(user_id,friend_id) VALUES(?,?)").run(friend.id, req.user.id);
+    });
+    add();
+    res.json({ friend: safeUser(friend) });
+  } catch {
+    res.status(500).json({ error: "تعذّر إضافة الصديق." });
+  }
+});
+
+app.get("/api/messages/:friendId", auth, (req, res) => {
+  const friendId = Number(req.params.friendId);
+  const isFriend = db.prepare("SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?").get(req.user.id, friendId);
+  if (!isFriend) return res.status(403).json({ error: "أضف هذا المستخدم أولاً للتحدث معه." });
+  
+  const rows = db.prepare(`
+    SELECT m.id, m.sender_id AS senderId, m.receiver_id AS receiverId, m.body,
+           m.image_path AS imagePath, m.edited, m.created_at AS createdAt,
+           u.avatar_url AS senderAvatar, u.username AS senderUsername
+    FROM messages m
+    JOIN users u ON u.id = m.sender_id
+    WHERE (m.sender_id=? AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=?)
+    ORDER BY m.id ASC
+  `).all(req.user.id, friendId, friendId, req.user.id);
+  
+  res.json({ messages: rows });
+});
+
+app.post("/api/messages/:friendId", auth, upload.single("image"), (req, res) => {
+  const friendId = Number(req.params.friendId);
+  const isFriend = db.prepare("SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?").get(req.user.id, friendId);
+  if (!isFriend) return res.status(403).json({ error: "أضف هذا المستخدم أولاً للتحدث معه." });
+  
+  const body = String(req.body.body || "").trim().slice(0, 4000);
+  if (!body && !req.file) return res.status(400).json({ error: "اكتب رسالة أو أرفق صورة." });
+  
+  const imagePath = req.file ? "/uploads/" + req.file.filename : null;
+  const result = db.prepare("INSERT INTO messages(sender_id,receiver_id,body,image_path) VALUES(?,?,?,?)")
+    .run(req.user.id, friendId, body || null, imagePath);
+    
+  const message = db.prepare(`
+    SELECT m.id, m.sender_id AS senderId, m.receiver_id AS receiverId, m.body,
+           m.image_path AS imagePath, m.edited, m.created_at AS createdAt,
+           u.avatar_url AS senderAvatar, u.username AS senderUsername
+    FROM messages m
+    JOIN users u ON u.id = m.sender_id
+    WHERE m.id=?
+  `).get(result.lastInsertRowid);
+  
+  io.to("user:" + friendId).emit("new-message", message);
+  io.to("user:" + req.user.id).emit("new-message", message);
+  res.json({ message });
+});
+
+app.put("/api/messages/:messageId", auth, (req, res) => {
+  const messageId = Number(req.params.messageId);
+  const newBody = String(req.body.body || "").trim().slice(0, 4000);
+  if (!newBody) return res.status(400).json({ error: "محتوى الرسالة لا يمكن أن يكون فارغاً." });
+
+  const msg = db.prepare("SELECT * FROM messages WHERE id = ?").get(messageId);
+  if (!msg) return res.status(404).json({ error: "الرسالة غير موجودة." });
+  if (msg.sender_id !== req.user.id) return res.status(403).json({ error: "لا يمكنك تعديل رسائل الآخرين." });
+
+  db.prepare("UPDATE messages SET body = ?, edited = 1 WHERE id = ?").run(newBody, messageId);
+
+  const updatedMsg = db.prepare(`
+    SELECT m.id, m.sender_id AS senderId, m.receiver_id AS receiverId, m.body,
+           m.image_path AS imagePath, m.edited, m.created_at AS createdAt,
+           u.avatar_url AS senderAvatar, u.username AS senderUsername
+    FROM messages m
+    JOIN users u ON u.id = m.sender_id
+    WHERE m.id=?
+  `).get(messageId);
+
+  io.to("user:" + msg.receiver_id).emit("update-message", updatedMsg);
+  io.to("user:" + msg.sender_id).emit("update-message", updatedMsg);
+  res.json({ message: updatedMsg });
+});
+
+app.delete("/api/messages/:messageId", auth, (req, res) => {
+  const messageId = Number(req.params.messageId);
+  const msg = db.prepare("SELECT * FROM messages WHERE id = ?").get(messageId);
+  if (!msg) return res.status(404).json({ error: "الرسالة غير موجودة." });
+  if (msg.sender_id !== req.user.id) return res.status(403).json({ error: "لا يمكنك حذف رسائل الآخرين." });
+
+  db.prepare("DELETE FROM messages WHERE id = ?").run(messageId);
+
+  io.to("user:" + msg.receiver_id).emit("delete-message", { id: messageId });
+  io.to("user:" + msg.sender_id).emit("delete-message", { id: messageId });
+  res.json({ success: true, id: messageId });
+});
+
+io.use((socket, next) => {
+  try {
+    socket.user = jwt.verify(socket.handshake.auth?.token, SECRET);
+    next();
+  } catch {
+    next(new Error("Unauthorized"));
+  }
+});
+
+io.on("connection", socket => socket.join("user:" + socket.user.id));
+
+app.use((err, _req, res, _next) => {
+  res.status(400).json({ error: err.message || "حدث خطأ في الطلب." });
+});
+
+server.listen(PORT, () => console.log(`Dismod Chat running on ${PORT}`));
