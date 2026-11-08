@@ -168,34 +168,22 @@
               <button type="button" class="attach-btn" id="emojiToggleBtn" title="إدراج إيموجي">😊</button>
               
               <div id="emojiPickerMenu" class="emoji-picker-menu hidden">
-                <div class="emoji-picker-tabs">
-                  <button type="button" class="emoji-tab active" id="emojiTabStandard">😀 إيموجي</button>
-                  <button type="button" class="emoji-tab" id="emojiTabAnime">🎌 أنمي</button>
-                </div>
-                <div class="emoji-grid" id="standardEmojiGrid">
-                  <span>😀</span><span>😃</span><span>😄</span><span>😁</span><span>😆</span><span>😅</span>
-                  <span>😂</span><span>🤣</span><span>😊</span><span>😇</span><span>🙂</span><span>🙃</span>
-                  <span>😉</span><span>😌</span><span>😍</span><span>🥰</span><span>😘</span><span>😗</span>
-                  <span>😜</span><span>🤪</span><span>😝</span><span>🤑</span><span>😎</span><span>🤓</span>
-                  <span>👋</span><span>🤚</span><span>🖐️</span><span>✋</span><span>🖖</span><span>👌</span>
-                  <span>🤌</span><span>🤏</span><span>✌️</span><span>🤞</span><span>🤟</span><span>🤘</span>
-                  <span>❤️</span><span>🧡</span><span>💛</span><span>💚</span><span>💙</span><span>💜</span>
-                  <span>🖤</span><span>🤍</span><span>🤎</span><span>💔</span><span>❤️‍🔥</span><span>💕</span>
-                  <span>✨</span><span>⭐</span><span>🌟</span><span>🔥</span><span>💥</span><span>🎉</span>
-                  <span>🍕</span><span>🍔</span><span>🍟</span><span>🍿</span><span>☕</span><span>🧋</span>
-                  <span>🐱</span><span>🐶</span><span>🐼</span><span>🦊</span><span>🐰</span><span>🦄</span>
-                  <span>🎮</span><span>🎧</span><span>🎸</span><span>🏆</span><span>🚀</span><span>💡</span>
-                </div>
-                <div class="anime-emoji-grid hidden" id="animeEmojiGrid">
-                  <div class="anime-emoji-item" data-src="/anime_emojis/anime_pop.png" title="Anime Pop"><img src="/anime_emojis/anime_pop.png" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/by.gif" title="Eating Popcorn"><img src="/anime_emojis/by.gif" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/cutiepotutie.png" title="Cutie Patutie"><img src="/anime_emojis/cutiepotutie.png" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/gtf.png" title="Shocked Face"><img src="/anime_emojis/gtf.png" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/hump22.png" title="Pouting Anime"><img src="/anime_emojis/hump22.png" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/mikanblush.png" title="Blushing Mikan"><img src="/anime_emojis/mikanblush.png" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/nekopet40.gif" title="Petting Cat"><img src="/anime_emojis/nekopet40.gif" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/reverse.png" title="Uno Reverse"><img src="/anime_emojis/reverse.png" loading="lazy"></div>
-                  <div class="anime-emoji-item" data-src="/anime_emojis/sataniaevillaugh.gif" title="Satania Laugh"><img src="/anime_emojis/sataniaevillaugh.gif" loading="lazy"></div>
+                <div style="padding: 10px 12px; font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--border-color); color: var(--text-normal);">الرموز التعبيرية (الإيموجي)</div>
+                <div class="emoji-grid" id="standardEmojiGrid" style="padding: 10px; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;">
+                  <span>😀</span><span>😃</span><span>😄</span><span>😁</span><span>😆</span><span>😅</span><span>😂</span><span>🤣</span>
+                  <span>😊</span><span>😇</span><span>🙂</span><span>🙃</span><span>😉</span><span>😌</span><span>😍</span><span>🥰</span>
+                  <span>😘</span><span>😗</span><span>😙</span><span>😚</span><span>😋</span><span>😛</span><span>😝</span><span>😜</span>
+                  <span>🤪</span><span>🤨</span><span>🧐</span><span>🤓</span><span>😎</span><span>🤩</span><span>🥳</span><span>😏</span>
+                  <span>😒</span><span>😞</span><span>😔</span><span>😟</span><span>😕</span><span>🙁</span><span>☹️</span><span>😣</span>
+                  <span>😖</span><span>😫</span><span>😩</span><span>🥺</span><span>😢</span><span>😭</span><span>😤</span><span>😠</span>
+                  <span>😡</span><span>🤬</span><span>🤯</span><span>😳</span><span>🥵</span><span>🥶</span><span>😱</span><span>😨</span>
+                  <span>😰</span><span>😥</span><span>😓</span><span>🤗</span><span>🤔</span><span>🤭</span><span>🤫</span><span>🤥</span>
+                  <span>😶</span><span>😐</span><span>😑</span><span>😬</span><span>🙄</span><span>😯</span><span>😦</span><span>😧</span>
+                  <span>😮</span><span>😲</span><span>😴</span><span>🤤</span><span>😪</span><span>😵‍💫</span><span>🤐</span><span>🥴</span>
+                  <span>❤️</span><span>🧡</span><span>💛</span><span>💚</span><span>💙</span><span>💜</span><span>🖤</span><span>🤍</span>
+                  <span>🤎</span><span>💔</span><span>❤️‍🔥</span><span>❤️‍🩹</span><span>❣️</span><span>💕</span><span>💞</span><span>💓</span>
+                  <span>💗</span><span>💖</span><span>✨</span><span>🌟</span><span>💫</span><span>🔥</span><span>⭐</span><span>💥</span>
+                  <span>🎉</span><span>🎊</span><span>🎈</span><span>🎁</span><span>🏆</span><span>👑</span><span>🐱</span><span>🐶</span>
                 </div>
               </div>
             </div>
