@@ -1,0 +1,20 @@
+{
+  "name": "dismod-chat",
+  "version": "2.5.0",
+  "private": true,
+  "description": "Private chat with 2000-char Bio, Discord-style Friend Requests, Friend Card Banners, Unread Red Dot Badges, Audio Notification Chime, and Image Preview Before Sending.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.8.1"
+  }
+}
