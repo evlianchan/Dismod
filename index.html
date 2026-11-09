@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Dismod — الدردشة والأصدقاء</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script>window.FALLBACK_GIFS = [
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExazQycHQ1a3lhc3ZvNDVtNGd0NWYzc3pkNm5ub2ozOHV2b3dtaHVneCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/8JCIWBz8oRRLZmZhNn/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExazQycHQ1a3lhc3ZvNDVtNGd0NWYzc3pkNm5ub2ozOHV2b3dtaHVneCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/b7l5cvG94cqo8/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eHJud3FkN3d5azE5Z3kwZTVseGczMDFzcDFwbWp3a3p3ZmxqYWQxbSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/cOxO3br8Srd7kObmNv/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMGFjOXRib3ZkcGJ6ZDcyejBmNzMybW9xdmwxcTlpcTB5cmF6b3d5cCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/AomVL3N8lTxiuYtI2I/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMGFjOXRib3ZkcGJ6ZDcyejBmNzMybW9xdmwxcTlpcTB5cmF6b3d5cCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/5tmRHwTlHAA9WkVxTU/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbDh1amw3Z3A1a2lqY3VzenBuYjJtYjBtY2IxeGNjaHY5MXZxYzYxeSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/lrr9rHuoJOE0w/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbDh1amw3Z3A1a2lqY3VzenBuYjJtYjBtY2IxeGNjaHY5MXZxYzYxeSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/l2QDM9Jnim1YVILXa/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbDh1amw3Z3A1a2lqY3VzenBuYjJtYjBtY2IxeGNjaHY5MXZxYzYxeSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3bqtLDeiDtwhq/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3NTZ3bGM2czBmYWtlbjJwYWdyMGNkMDdwdm5seHY1eGdiem94MjlkMiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/wSY4wcrHnB0CA/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3NTZ3bGM2czBmYWtlbjJwYWdyMGNkMDdwdm5seHY1eGdiem94MjlkMiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/MQVpBqASxSlFu/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3bGphMHIwcW02Z3NpbWducGN1OTVpanZnaXd6Y2o0bmJlOGdqc2ZqMyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/JPQZ8VPIMZkzDnyRuQ/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNG55MDF0dWVkM3QybWljbG9vbjFpN3MyeWl6ZTg3c3B6eDlreXVmaSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/FgWNX7NK6SpzqwmOWe/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNG55MDF0dWVkM3QybWljbG9vbjFpN3MyeWl6ZTg3c3B6eDlreXVmaSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/QGc8RgRvMonFm/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNG55MDF0dWVkM3QybWljbG9vbjFpN3MyeWl6ZTg3c3B6eDlreXVmaSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/rhnibMSVMeQy5ZdfPP/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3bW04OXl0cnBiOXhja29qencxZTF0NDd5NDdhdWRwamRoZTNldWkwOCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/bm2O3nXTcKJeU/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3bW04OXl0cnBiOXhja29qencxZTF0NDd5NDdhdWRwamRoZTNldWkwOCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/FqBTvSNjNzeZG/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExZjhnNmcxdXUzc3M2aWNxemZxMTBhdXhpc3hhN20zOXUxeDh1MmtkciZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Gf3AUz3eBNbTW/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExa2d2aTgycnZ4NHFmamVtbnphOG1jZDQzdHg2a29oc2t5cGV3a2Q2YyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/PulvJhRh9bWQqSDcP2/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExa2d2aTgycnZ4NHFmamVtbnphOG1jZDQzdHg2a29oc2t5cGV3a2Q2YyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/ArLxZ4PebH2Ug/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3ODhkdmFyZjh4MHVkOWVkOGU3ZmE3N203OGFqaDIyY2NnNTIzejRhdyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/VXP04aclCaUfe/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGZpYzVucnYxNTRqbWxmNDk1dHA5cGNxcmJtczZsc2N4NWhqdHc4YiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/DNe4LKL6iwZ2goCSx6/giphy.gif",
+    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGZpYzVucnYxNTRqbWxmNDk1dHA5cGNxcmJtczZsc2N4NWhqdHc4YiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Tl45tTeIPOz4vj4qYw/giphy.gif"
+  ];</script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+
+  <main id="authView" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand-badge">
+        <span class="brand-icon">✨</span>
+      </div>
+      <p class="eyebrow">مرحباً بك في مساحتك الخاصة</p>
+      <h1>تواصل بروعة.</h1>
+      <p class="muted">مكان دافئ وأنيق للتحدث مع أصدقائك بحرية وخصوصية.</p>
+      
+      <div class="auth-tabs">
+        <button class="tab active" id="loginTab">تسجيل الدخول</button>
+        <button class="tab" id="registerTab">حساب جديد</button>
+      </div>
+
+      <form id="authForm">
+        <label>اسم الحساب (Handle - بأحرف صغيرة لإضافتك)
+          <input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="مثال: panda_21">
+        </label>
+        
+        <label id="displayNameFieldWrap">الاسم المعروض (Display Name - يظهر للجميع)
+          <input id="displayNameInputReg" maxlength="30" placeholder="مثال: 🐼 PANDA">
+        </label>
+
+        <label>كلمة المرور
+          <input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="••••••••">
+        </label>
+        <button class="primary wide" id="authSubmit">تسجيل الدخول</button>
+      </form>
+      <p id="authError" class="error"></p>
+      <p class="tiny muted">لا يلزم وجود بريد إلكتروني. اسمك المعروض يظهر في المحادثات وHandle للبحث.</p>
+    </section>
+  </main>
+
+  <main id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <button class="icon-btn" id="toggleSidebarBtn" title="تصغير / إظهار قائمة الأصدقاء">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+        <div class="brand-icon-sm">✨</div>
+        <b>Dismod</b>
+      </div>
+      <div class="top-actions">
+        <div class="profile-dropdown-wrapper">
+          <button class="user-profile-btn" id="openProfileMenuBtn" title="ملفك الشخصي">
+            <div class="avatar-container">
+              <div class="avatar avatar-sm" id="myTopAvatar">?</div>
+              <span class="status-indicator online" id="myTopStatus"></span>
+            </div>
+            <span id="currentUser" class="user-name"></span>
+          </button>
+          
+          <div id="profileMenuDropdown" class="profile-dropdown hidden">
+            <div class="profile-menu-banner" id="dropdownBanner"></div>
+            <div class="profile-menu-header">
+              <div class="avatar-container">
+                <div class="avatar avatar-md" id="dropdownAvatar">?</div>
+                <span class="status-indicator online" id="dropdownStatus"></span>
+              </div>
+              <div>
+                <b id="dropdownDisplayName">اسم العرض</b>
+                <p class="tiny muted" id="dropdownHandlePreview">@handle</p>
+              </div>
+            </div>
+            <div class="dropdown-bio-box" id="dropdownBioBox">
+              <p id="dropdownBioText" class="muted" style="margin:0; font-size:12px; white-space: pre-wrap;">لا توجد سيرة ذاتية.</p>
+            </div>
+            <div class="profile-menu-divider"></div>
+            <button id="menuEditProfileBtn">✏️ تعديل البروفايل وبانر البطاقة والحالة</button>
+            <button id="menuLogoutBtn" class="danger-option">🚪 تسجيل الخروج</button>
+          </div>
+        </div>
+
+        <button class="icon-btn" id="themeToggle" title="تغيير الثيم">🎨</button>
+      </div>
+    </header>
+
+    <section class="workspace" id="workspaceShell">
+      <aside class="sidebar" id="sidebarPanel">
+        <div class="side-heading">
+          <div>
+            <h2>الرسائل والأصدقاء</h2>
+            <p class="muted tiny">إدارة الأصدقاء والمحادثات</p>
+          </div>
+          <button class="icon-btn action-add" id="addFriendOpen" title="إرسال طلب صداقة">＋</button>
+        </div>
+        <div class="filter-row">
+          <span class="filter active">المحادثات</span>
+        </div>
+        <div id="friendList" class="friend-list">
+          <div class="empty-small">أضف صديقاً لبدء المحادثة ✨</div>
+        </div>
+        <div class="sidebar-foot">
+          <span class="online-dot"></span> متصل في مساحتك الخاصة
+        </div>
+      </aside>
+
+      <section class="chat-panel">
+        <div id="emptyChat" class="empty-chat">
+          <div class="bubble-art">💬</div>
+          <h3>لم يتم اختيار محادثة</h3>
+          <p class="muted">اختر صديقاً من القائمة الجانبية أو أرسل طلب صداقة جديد لبدء التحدث.</p>
+        </div>
+
+        <div id="activeChat" class="active-chat hidden">
+          <header class="chat-head">
+            <div class="chat-head-left">
+              <button class="mobile-back-btn" id="mobileBackBtn" title="العودة للقائمة">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+
+              <div class="avatar-container">
+                <div class="avatar avatar-md" id="chatAvatar">?</div>
+                <span class="status-indicator" id="chatStatusIndicator"></span>
+              </div>
+              <div class="chat-head-info">
+                <b id="chatDisplayName">اسم الصديق</b>
+                <p class="tiny muted" id="chatHandlePreview">@handle</p>
+              </div>
+            </div>
+            <div class="chat-head-status" id="chatHeaderStatus"></div>
+          </header>
+
+          <div id="messages" class="messages"></div>
+
+          <!-- شريط معاينة الرد (Reply Preview Bar) -->
+          <div id="replyPreviewContainer" class="reply-preview-container hidden">
+            <div class="reply-preview-content">
+              <span class="reply-icon">↩️</span>
+              <div class="reply-preview-details">
+                <b id="replyPreviewName">المستخدم</b>
+                <p id="replyPreviewText" class="muted">محتوى الرسالة...</p>
+              </div>
+            </div>
+            <button type="button" id="cancelReplyBtn" class="remove-preview-btn" title="إلغاء الرد">✕</button>
+          </div>
+
+          <!-- شريط معاينة الصور المتعددة قبل الإرسال (حتى 10 صور) -->
+          <div id="imagePreviewContainer" class="image-preview-composer hidden">
+            <div class="preview-scroll-row" id="composerMediaPreviewContainer"></div>
+          </div>
+
+          <form id="messageForm" class="composer">
+            <!-- إضافة خاصية multiple لرفع حتى 10 صور دفعة واحدة -->
+            <input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/ogg,video/quicktime" multiple style="display:none !important;" hidden>
+            
+                        
+            <div class="emoji-picker-wrapper gif-picker-wrapper">
+              <button type="button" class="attach-btn gif-btn-icon" id="gifToggleBtn" title="صور متحركة GIFs" style="font-weight: bold; font-size: 12px; width: 34px;">GIF</button>
+
+              <div id="gifPickerMenu" class="emoji-picker-menu gif-picker-menu hidden">
+                <div class="gif-search-bar">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  <input type="search" id="gifSearchInput" placeholder="ابحث عن صورة متحركة..." autocomplete="off" enterkeyhint="search">
+                  <button type="button" id="gifSearchClear" class="gif-search-clear hidden" title="مسح">✕</button>
+                </div>
+                <div class="gif-chips" id="gifChips">
+                  <button type="button" class="gif-chip active" data-q="">🔥 رائج</button>
+                  <button type="button" class="gif-chip" data-q="anime">أنمي</button>
+                  <button type="button" class="gif-chip" data-q="reaction">ردود فعل</button>
+                  <button type="button" class="gif-chip" data-q="funny">مضحك</button>
+                  <button type="button" class="gif-chip" data-q="love">حب</button>
+                  <button type="button" class="gif-chip" data-q="sad">حزين</button>
+                  <button type="button" class="gif-chip" data-q="angry">غاضب</button>
+                  <button type="button" class="gif-chip" data-q="dance">رقص</button>
+                  <button type="button" class="gif-chip" data-q="cat">قطط</button>
+                </div>
+                <div class="gif-results" id="gifResults">
+                  <div class="gif-col" id="gifColA"></div>
+                  <div class="gif-col" id="gifColB"></div>
+                </div>
+                <div class="gif-status hidden" id="gifStatus"></div>
+                <div class="gif-footer">Powered by GIPHY</div>
+              </div>
+            </div>
+            <div class="emoji-picker-wrapper">
+              <button type="button" class="attach-btn" id="emojiToggleBtn" title="إدراج إيموجي">😊</button>
+              
+              <div id="emojiPickerMenu" class="emoji-picker-menu hidden" style="width: 320px;">
+                <div style="display: flex; gap: 6px; padding: 10px 10px 8px; border-bottom: 1px solid var(--border-color);">
+                  <button type="button" class="emoji-tab active" id="emojiTabEmoji" style="flex:1; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; font-weight: 600; font-size: 13px; cursor: pointer;">😊 الإيموجي</button>
+                  <button type="button" class="emoji-tab" id="emojiTabStickers" style="flex:1; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; font-weight: 600; font-size: 13px; cursor: pointer;">🖼️ الملصقات</button>
+                </div>
+                <div class="emoji-grid" id="standardEmojiGrid" style="padding: 10px; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;">
+                  <span>😀</span><span>😃</span><span>😄</span><span>😁</span><span>😆</span><span>😅</span><span>😂</span><span>🤣</span>
+                  <span>😊</span><span>😇</span><span>🙂</span><span>🙃</span><span>😉</span><span>😌</span><span>😍</span><span>🥰</span>
+                  <span>😘</span><span>😗</span><span>😙</span><span>😚</span><span>😋</span><span>😛</span><span>😝</span><span>😜</span>
+                  <span>🤪</span><span>🤨</span><span>🧐</span><span>🤓</span><span>😎</span><span>🤩</span><span>🥳</span><span>😏</span>
+                  <span>😒</span><span>😞</span><span>😔</span><span>😟</span><span>😕</span><span>🙁</span><span>☹️</span><span>😣</span>
+                  <span>😖</span><span>😫</span><span>😩</span><span>🥺</span><span>😢</span><span>😭</span><span>😤</span><span>😠</span>
+                  <span>😡</span><span>🤬</span><span>🤯</span><span>😳</span><span>🥵</span><span>🥶</span><span>😱</span><span>😨</span>
+                  <span>😰</span><span>😥</span><span>😓</span><span>🤗</span><span>🤔</span><span>🤭</span><span>🤫</span><span>🤥</span>
+                  <span>😶</span><span>😐</span><span>😑</span><span>😬</span><span>🙄</span><span>😯</span><span>😦</span><span>😧</span>
+                  <span>😮</span><span>😲</span><span>😴</span><span>🤤</span><span>😪</span><span>😵‍💫</span><span>🤐</span><span>🥴</span>
+                  <span>❤️</span><span>🧡</span><span>💛</span><span>💚</span><span>💙</span><span>💜</span><span>🖤</span><span>🤍</span>
+                  <span>🤎</span><span>💔</span><span>❤️‍🔥</span><span>❤️‍🩹</span><span>❣️</span><span>💕</span><span>💞</span><span>💓</span>
+                  <span>💗</span><span>💖</span><span>✨</span><span>🌟</span><span>💫</span><span>🔥</span><span>⭐</span><span>💥</span>
+                  <span>🎉</span><span>🎊</span><span>🎈</span><span>🎁</span><span>🏆</span><span>👑</span><span>🐱</span><span>🐶</span>
+                </div>
+                <div class="sticker-grid hidden" id="stickerGrid" style="padding: 10px; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/a97e0101-f2e8-4b21-8c37-7e5bad91db0d.gif" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/a97e0101-f2e8-4b21-8c37-7e5bad91db0d.gif" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/1f6f918c-73a6-48fd-b3b1-d92da3d30db9.gif" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/1f6f918c-73a6-48fd-b3b1-d92da3d30db9.gif" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/8d4c1ff9-9e05-4484-bda6-cf03288c6e6e.gif" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/8d4c1ff9-9e05-4484-bda6-cf03288c6e6e.gif" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/cf4ae82b-e53e-405c-afee-6c53d7554435.gif" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/cf4ae82b-e53e-405c-afee-6c53d7554435.gif" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/5acb308f-76bd-4bde-8c21-405bb9b05eee.PNG" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/5acb308f-76bd-4bde-8c21-405bb9b05eee.PNG" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/8db7e18a-6c95-4b78-8fbe-8f2e85fb8c37.png" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/8db7e18a-6c95-4b78-8fbe-8f2e85fb8c37.png" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/ba6ecce5-508a-4b28-9997-300f1c52f11e.png" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/ba6ecce5-508a-4b28-9997-300f1c52f11e.png" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/67e92378-5570-4ea0-b808-a7ea8334e7c1.png" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/67e92378-5570-4ea0-b808-a7ea8334e7c1.png" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/f70beda5-d893-4c51-a8fe-5849632cf91e.gif" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/f70beda5-d893-4c51-a8fe-5849632cf91e.gif" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/4a39c760-b8ea-42ad-b460-366e5e71215c.PNG" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/4a39c760-b8ea-42ad-b460-366e5e71215c.PNG" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                  <div class="sticker-item" data-url="https://emoji.discadia.com/emojis/d21d2ceb-f8b4-4cc6-b7ef-9c4390e28711.PNG" style="cursor: pointer; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.05); aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;"><img src="https://emoji.discadia.com/emojis/d21d2ceb-f8b4-4cc6-b7ef-9c4390e28711.PNG" style="max-width:100%; max-height:100%; object-fit:contain;" loading="lazy"></div>
+                </div>
+              </div>
+            </div>
+
+            
+
+            <input id="messageInput" maxlength="4000" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+            <button type="button" class="attach-btn" id="attachBtn" title="إرفاق صور أو فيديوهات (حتى 10)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </button>
+          </form>
+          <div class="composer-hint">انقر بزر الفأرة الأيمن / ضغطة مطولة على بطاقة الصديق للخيارات · Right-click على الرسائل للرد، التعديل أو الحذف</div>
+        </div>
+      </section>
+    </section>
+
+    <nav class="mobile-nav-bar" id="mobileNavBar">
+      <button class="mobile-nav-tab active" id="navTabChats">
+        <span class="nav-icon">💬</span>
+        <span class="nav-label">الرسائل</span>
+      </button>
+      <button class="mobile-nav-tab" id="navTabRequests">
+        <span class="nav-icon">👥</span>
+        <span class="nav-label">الطلبات</span>
+        <span class="nav-badge hidden" id="mobileReqsBadge">0</span>
+      </button>
+      <button class="mobile-nav-tab" id="navTabProfile">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">حسابي</span>
+      </button>
+    </nav>
+  </main>
+
+  <div id="friendModal" class="modal hidden">
+    <form id="friendForm" class="modal-card">
+      <button type="button" class="close" id="closeModal">×</button>
+      <div class="modal-icon">👤</div>
+      <h2>إرسال طلب صداقة</h2>
+      <p class="muted">أدخل اسم الحساب (Handle) الخاص بصديقك لإرسال الطلب.</p>
+      <label>اسم الحساب (Handle)
+        <input id="friendHandleInput" required placeholder="مثال: alex_22">
+      </label>
+      <button class="primary wide">إرسال الطلب</button>
+      <p id="friendError" class="error"></p>
+    </form>
+  </div>
+
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card settings-card scrollable-settings-card">
+      <button type="button" class="close" id="closeSettingsModal">×</button>
+      <div class="modal-icon">🎴</div>
+      <h2>إعدادات الملف الشخصي وبانر البطاقة</h2>
+      <p class="muted">قم بتخصيص بانر البطاقة، البانر، الـ Bio (حتى 2000 حرف)، وغيرها.</p>
+      
+      <form id="profileForm" class="profile-edit-form">
+        <label>بانر الملف الشخصي العلوي</label>
+        <div class="settings-banner-section" id="settingsBannerPreview">
+          <button type="button" class="secondary-btn banner-upload-btn" id="chooseBannerBtn">🖼️ رفع بانر رئيسي</button>
+          <input type="file" id="bannerFileInput" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none !important;" hidden>
+        </div>
+
+        <label>بانر بطاقة قائمة الأصدقاء (يظهر خلف اسمك في القائمة)</label>
+        <div class="settings-banner-section" id="settingsCardBannerPreview">
+          <button type="button" class="secondary-btn banner-upload-btn" id="chooseCardBannerBtn">🖼️ رفع بانر البطاقة</button>
+          <input type="file" id="cardBannerFileInput" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none !important;" hidden>
+        </div>
+
+        <div class="settings-avatar-section">
+          <div class="avatar-container lg">
+            <div class="avatar avatar-xl" id="settingsAvatarPreview">?</div>
+            <span class="status-indicator online"></span>
+          </div>
+          <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none !important;" hidden>
+          <button type="button" class="secondary-btn" id="chooseAvatarBtn">تغيير الصورة الشخصية</button>
+        </div>
+
+        <label>اسم الحساب الأساسي (Handle - بأحرف صغيرة)
+          <input id="settingsUsernameInput" minlength="3" maxlength="20" required placeholder="مثال: evlian">
+        </label>
+
+        <label>الاسم المعروض (Display Name)
+          <input id="displayNameInput" maxlength="30" required placeholder="الاسم الذي يظهر للجميع">
+        </label>
+
+        <label>الحالة القصيرة (Status - تظهر للأصدقاء في أعلى الدردشة)
+          <input id="statusInput" maxlength="100" placeholder="مثال: مشغول بالدراسة 📚">
+        </label>
+
+        <label>السيرة الذاتية (Bio - حتى 2000 حرف)
+          <textarea id="bioInput" maxlength="2000" placeholder="اكتب نبذة طويلة عنك..." style="min-height: 120px;"></textarea>
+        </label>
+        <span class="char-counter"><span id="charCount">0</span>/2000</span>
+
+        <button type="submit" class="primary wide" id="saveProfileBtn">حفظ التغييرات</button>
+      </form>
+      <p id="profileStatus" class="status-msg"></p>
+    </div>
+  </div>
+
+  <div id="friendProfileModal" class="modal hidden">
+    <div class="modal-card friend-profile-card">
+      <button type="button" class="close" id="closeFriendProfileModal">×</button>
+      <div class="friend-profile-banner" id="friendProfileBanner"></div>
+      <div class="friend-profile-body">
+        <div class="avatar-container lg" style="margin-top: -48px;">
+          <div class="avatar avatar-xl" id="friendProfileAvatar">?</div>
+          <span class="status-indicator" id="friendProfileStatusIndicator"></span>
+        </div>
+        <h2 id="friendProfileDisplayName" style="margin: 10px 0 2px;">اسم الصديق</h2>
+        <p class="muted tiny" id="friendProfileHandle" style="margin-bottom: 2px;">@handle</p>
+        <p class="muted tiny" id="friendProfileStatusText" style="margin-bottom: 6px;">متصل</p>
+        <p id="friendProfileStatusBadge" class="friend-modal-status-badge" style="margin-bottom: 16px;"></p>
+        
+        <div class="friend-bio-box">
+          <b>السيرة الذاتية (Bio)</b>
+          <p id="friendProfileBio" class="muted" style="margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; max-height: 150px; overflow-y: auto;">لا توجد سيرة ذاتية.</p>
+        </div>
+
+        <button class="primary wide" id="friendProfileMessageBtn" style="margin-top: 18px;">💬 بدء المحادثة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal hidden">
+    <form id="editForm" class="modal-card">
+      <button type="button" class="close" id="closeEditModal">×</button>
+      <div class="modal-icon">✏️</div>
+      <h2>تعديل الرسالة</h2>
+      <p class="muted">قم بتحديث محتوى الرسالة النصية.</p>
+      <label>النص الجديد
+        <input id="editInput" required maxlength="4000">
+      </label>
+      <button class="primary wide">حفظ التعديل</button>
+      <p id="editError" class="error"></p>
+    </form>
+  </div>
+
+  <div id="imagePreviewModal" class="image-preview-modal hidden">
+    <button type="button" class="image-preview-close" id="closeImagePreview">×</button>
+    <img id="fullPreviewImage" src="" alt="معاينة مكبرة">
+  </div>
+
+  <div id="msgContextMenu" class="context-menu hidden">
+    <button id="ctxReplyBtn">💬 الرد على الرسالة (Reply)</button>
+    <button id="ctxEditBtn">✏️ تعديل الرسالة</button>
+    <button id="ctxDeleteBtn" class="danger-option">🗑️ حذف الرسالة</button>
+  </div>
+
+  <div id="friendContextMenu" class="context-menu hidden">
+    <button id="friendCtxProfileBtn">👤 عرض البروفايل (Profile)</button>
+    <button id="friendCtxRemoveBtn" class="danger-option">🗑️ إزالة الصديق (Remove Friend)</button>
+  </div>
+
+  <div id="themeMenu" class="theme-menu hidden">
+    <div class="theme-menu-head">
+      <b>اختر ثيم الألوان</b>
+      <span class="muted tiny">تغيير سريع</span>
+    </div>
+    <div class="swatches">
+      <button data-theme="blue" class="swatch-btn theme-blue" title="أزرق ساطع"></button>
+      <button data-theme="purple" class="swatch-btn theme-purple" title="بنفسجي ساحر"></button>
+      <button data-theme="pink" class="swatch-btn theme-pink" title="وردي لطيف"></button>
+      <button data-theme="green" class="swatch-btn theme-green" title="أخضر زمردي"></button>
+      <button data-theme="orange" class="swatch-btn theme-orange" title="برتقالي دافئ"></button>
+      <button data-theme="dark" class="swatch-btn theme-dark" title="ليلي / Midnight"></button>
+    </div>
+  </div>
+
+</body>
+</html>
