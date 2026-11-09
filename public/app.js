@@ -1,3 +1,4 @@
+// app.js
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem("dismod_token") || "";
 let me = null, friends = [], incomingRequests = [], outgoingRequests = [], activeFriend = null, socket = null, mode = "login";
@@ -12,7 +13,7 @@ let longPressTimer = null;
 let friendLongPressTimer = null;
 let editingMessageId = null;
 let replyingToMessage = null;
-let pendingComposerFiles = []; // مصفوفة الملفات المختارة (حتى 10 ملفات)
+let pendingComposerFiles = [];
 let onlineUserIds = [];
 
 let audioCtx = null;
@@ -642,17 +643,33 @@ function renderMessageNode(m) {
   row.className = "message-row" + (isMine ? " mine" : "");
   row.setAttribute("data-msg-id", m.id);
 
+  const userForAvatar = isMine ? me : (activeFriend || { id: m.senderId, displayName: m.senderDisplayName, username: m.senderUsername, avatarUrl: m.senderAvatar });
+
+  // تجميع الحاوية الكلية للرسالة بما فيها الهيدر والفقاعة (Bubble)
+  const msgWrapper = document.createElement("div");
+  msgWrapper.className = "message-wrapper";
+
+  // ترويسة الرسالة فوق الفقاعة تحتوي الصورة الشخصية والاسم
+  const headerDiv = document.createElement("div");
+  headerDiv.className = "message-header";
+
   const container = document.createElement("div");
   container.className = "avatar-container";
 
   const av = document.createElement("div");
   av.className = "avatar message-avatar";
-  const userForAvatar = isMine ? me : (activeFriend || { id: m.senderId, displayName: m.senderDisplayName, username: m.senderUsername, avatarUrl: m.senderAvatar });
   renderAvatar(av, userForAvatar);
 
   const indicator = document.createElement("span");
   indicator.className = "status-indicator " + (onlineUserIds.includes(userForAvatar.id) ? "online" : "offline");
   container.append(av, indicator);
+
+  const senderName = document.createElement("span");
+  senderName.className = "message-sender-name";
+  senderName.textContent = userForAvatar.displayName || userForAvatar.username;
+
+  headerDiv.append(container, senderName);
+  msgWrapper.append(headerDiv);
 
   const node = document.createElement("div");
   node.className = "message";
@@ -714,7 +731,7 @@ function renderMessageNode(m) {
       gallery.className = "message-gallery count-1";
       const img = document.createElement("img");
       img.src = trimmedBody;
-      img.alt = "صورة متحركة GIF";
+      img.alt = "صورة / ملصق";
       img.loading = "lazy";
       img.onclick = (e) => {
         e.stopPropagation();
@@ -759,7 +776,8 @@ function renderMessageNode(m) {
   node.ontouchend = () => { if (longPressTimer) clearTimeout(longPressTimer); };
   node.ontouchmove = () => { if (longPressTimer) clearTimeout(longPressTimer); };
 
-  row.append(container, node);
+  msgWrapper.append(node);
+  row.append(msgWrapper);
   return row;
 }
 
@@ -814,7 +832,7 @@ $("emojiToggleBtn").onclick = () => {
   $("emojiPickerMenu").classList.toggle("hidden");
 };
 
-document.querySelectorAll(".emoji-grid span").forEach(el => {
+document.querySelectorAll("#standardEmojiGrid span").forEach(el => {
   el.onclick = () => {
     const input = $("messageInput");
     const emoji = el.textContent;
@@ -995,7 +1013,6 @@ $("imageInput").onchange = () => {
   const files = Array.from($("imageInput").files);
   if (files.length === 0) return;
 
-  // الحد الأقصى 10 صور
   const allowed = files.slice(0, 10 - pendingComposerFiles.length);
   if (pendingComposerFiles.length + files.length > 10) {
     alert("يمكنك إرسال بحد أقصى 10 صور أو فيديوهات في المرة الواحدة.");
@@ -1206,55 +1223,29 @@ const savedTheme = localStorage.getItem("dismod_theme");
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 
 if (token) boot(); else showAuth();
-// تبديل الأقسام في قائمة الإيموجيات (إيموجي / أنمي)
-const tabStd = $("emojiTabStandard");
-const tabAnime = $("emojiTabAnime");
-const gridStd = $("standardEmojiGrid");
-const gridAnime = $("animeEmojiGrid");
 
-if (tabStd && tabAnime) {
+// تبديل الأقسام في نافذة الرموز (إيموجي / ملصقات)
+const tabStd = $("emojiTabStandard");
+const tabStickers = $("emojiTabStickers");
+const gridStd = $("standardEmojiGrid");
+const gridStickers = $("stickerEmojiGrid");
+
+if (tabStd && tabStickers) {
   tabStd.onclick = (e) => {
     e.stopPropagation();
     tabStd.classList.add("active");
-    tabAnime.classList.remove("active");
+    tabStickers.classList.remove("active");
     gridStd.classList.remove("hidden");
-    gridAnime.classList.add("hidden");
+    gridStickers.classList.add("hidden");
   };
-  tabAnime.onclick = (e) => {
+  tabStickers.onclick = (e) => {
     e.stopPropagation();
-    tabAnime.classList.add("active");
+    tabStickers.classList.add("active");
     tabStd.classList.remove("active");
-    gridAnime.classList.remove("hidden");
+    gridStickers.classList.remove("hidden");
     gridStd.classList.add("hidden");
   };
 }
-
-// النقر على إيموجي الأنمي لإضافته كمرفق وإرساله في الدردشة
-document.querySelectorAll(".anime-emoji-item").forEach(item => {
-  item.onclick = async (e) => {
-    e.stopPropagation();
-    const src = item.dataset.src;
-    if (!src) return;
-
-    if (pendingComposerFiles.length >= 10) {
-      alert("يمكنك إرسال بحد أقصى 10 صور أو فيديوهات في المرة الواحدة.");
-      return;
-    }
-
-    try {
-      const response = await fetch(src);
-      const blob = await response.blob();
-      const filename = src.split("/").pop();
-      const file = new File([blob], filename, { type: blob.type });
-
-      pendingComposerFiles.push(file);
-      renderComposerPreviews();
-      $("emojiPickerMenu").classList.add("hidden");
-    } catch (err) {
-      console.error("Error loading anime emoji file:", err);
-    }
-  };
-});
 
 // تبديل قائمة صور GIFs
 const gifToggleBtn = $("gifToggleBtn");
@@ -1295,36 +1286,14 @@ document.querySelectorAll(".gif-item").forEach(item => {
   };
 });
 
-// تبديل قائمة الملصقات (Stickers)
-const stickerToggleBtn = $("stickerToggleBtn");
-const stickerPickerMenu = $("stickerPickerMenu");
-
-if (stickerToggleBtn && stickerPickerMenu) {
-  stickerToggleBtn.onclick = (e) => {
-    e.stopPropagation();
-    stickerPickerMenu.classList.toggle("hidden");
-    if (gifPickerMenu) gifPickerMenu.classList.add("hidden");
-    const emojiMenu = $("emojiPickerMenu");
-    if (emojiMenu) emojiMenu.classList.add("hidden");
-  };
-}
-
-// إغلاق قائمة الملصقات عند النقر خارجها
-document.addEventListener("click", e => {
-  if (!e.target.closest("#stickerPickerMenu") && !e.target.closest("#stickerToggleBtn")) {
-    if (stickerPickerMenu) stickerPickerMenu.classList.add("hidden");
-  }
-});
-
-// النقر على الملصق لإضافته كمرفق مع الصور والملفات المعلقة (يمكن إرساله مع نص أو لوحده وإلغاؤه)
-// النقر على الملصق (Sticker) لإرساله مباشرة كصورة في الشات (تماماً مثل الـ GIF)
-document.querySelectorAll(".sticker-item").forEach(item => {
+// النقر على الملصق (Sticker) داخل نافذة الإيموجي لإرساله مباشرة كصورة في الشات
+document.querySelectorAll("#stickerEmojiGrid .sticker-item").forEach(item => {
   item.onclick = async (e) => {
     e.stopPropagation();
     const url = item.dataset.url;
     if (!url || !activeFriend) return;
 
-    if (stickerPickerMenu) stickerPickerMenu.classList.add("hidden");
+    $("emojiPickerMenu").classList.add("hidden");
 
     try {
       const fd = new FormData();
