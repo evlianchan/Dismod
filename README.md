@@ -1,0 +1,35 @@
+# Dismod – Group management dialog UI update
+
+This update replaces the browser-native group management prompts with responsive, theme-aware in-app dialogs.
+
+## Included
+- Styled group management action menu (rename, remove member, delete group).
+- In-app forms for creating groups, renaming groups, selecting a member to remove, and inviting members.
+- Styled confirmation dialogs for destructive actions.
+- Dialogs inherit the active Dismod theme through the existing CSS variables and adapt to mobile screens.
+
+## Update
+Replace the project files with the contents of this archive. Keep the existing `data` directory so user accounts and chat history are preserved.
+
+
+## Group picture
+The group owner can set or remove a group picture from **إدارة المجموعة**. Images are stored in `data/group_avatars` (PNG/JPG/GIF/WebP, up to 5 MB) and shown in the groups list and the chat header. Existing databases are upgraded automatically (new `avatar_url` column on `chat_groups`).
+
+## Group emojis in private chats
+Group emojis can be sent in private chats by users who are members of the group that owns them (the server rejects emoji from groups the sender is not in). Both sides of a private chat can see an emoji that was sent in it, even if the receiver is not in that group.
+
+## Multiple emoji upload
+The group owner can now select several emoji images at once (up to 20 per upload, 2 MB each) from **رفع إيموجيات**. They are saved in one request/transaction; the endpoint `POST /api/groups/:id/emojis` accepts repeated `emoji` files with parallel `names` fields and returns `emojis` (the added list) plus the updated `group`.
+
+## Hover reaction toolbar
+Hovering a message (or tapping it on touch screens) shows a Discord-style toolbar above it: three quick reactions (🤍 😂 ❤️), an "add reaction" picker, edit (own messages only), reply, and a "more" menu (edit/delete/reply). Works in private chats and groups.
+
+## Login sessions (shared-device fix)
+The login token is no longer kept permanently by default. It lives in `sessionStorage` (cleared when the tab/browser closes). The login form has a **تذكرني على هذا الجهاز** checkbox that opts in to the old 30‑day persistent login. Old persistent tokens are ignored (everyone logs in once after this update). All `/api` responses are sent with `Cache-Control: no-store` and `Vary: Authorization`.
+
+**Important:** set a strong `JWT_SECRET` environment variable before deploying. The built‑in default is public in the source code, so anyone could forge a login token with it.
+
+## Stickers & message time
+- Stickers (from the sticker tab) are rendered Discord-style: a 160px image with no frame/zoom. They are recognised by their URL, so stickers already sent display correctly too. Reply previews show `[ملصق]`.
+- The sticker picker is a neat 3-column grid of equal tiles.
+- Message time appears only next to the author name. For consecutive messages from the same user, the time shows in the avatar column while hovering that message. The duplicate time under each message was removed (the "(معدلة)" tag stays).
