@@ -2790,7 +2790,7 @@ html[lang="en"] .friend-bio-box { direction: ltr; }
 
 /* ===== إطارات الصورة الشخصية (Avatar Decorations) ===== */
 /* --deco-scale: حجم الإطار نسبةً إلى الصورة (1 = مطابق للصورة، 1.2 = حجم ديسكورد). عدّله من هنا. */
-.avatar { position: relative; --deco-bleed: 1.5px; --deco-scale: 1.13; }
+.avatar { position: relative; --deco-bleed: 1.5px; --deco-scale: 1.16; }
 .avatar-xl { --deco-bleed: 2.5px; }
 .avatar-decoration {
   position: absolute;
