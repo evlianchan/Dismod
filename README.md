@@ -1,0 +1,80 @@
+# Dismod – Group management dialog UI update
+
+This update replaces the browser-native group management prompts with responsive, theme-aware in-app dialogs.
+
+## Included
+- Styled group management action menu (rename, remove member, delete group).
+- In-app forms for creating groups, renaming groups, selecting a member to remove, and inviting members.
+- Styled confirmation dialogs for destructive actions.
+- Dialogs inherit the active Dismod theme through the existing CSS variables and adapt to mobile screens.
+
+## Update
+Replace the project files with the contents of this archive. Keep the existing `data` directory so user accounts and chat history are preserved.
+
+
+## Group picture
+The group owner can set or remove a group picture from **إدارة المجموعة**. Images are stored in `data/group_avatars` (PNG/JPG/GIF/WebP, up to 5 MB) and shown in the groups list and the chat header. Existing databases are upgraded automatically (new `avatar_url` column on `chat_groups`).
+
+## Group emojis in private chats
+Group emojis can be sent in private chats by users who are members of the group that owns them (the server rejects emoji from groups the sender is not in). Both sides of a private chat can see an emoji that was sent in it, even if the receiver is not in that group.
+
+## Multiple emoji upload
+The group owner can now select several emoji images at once (up to 20 per upload, 2 MB each) from **رفع إيموجيات**. They are saved in one request/transaction; the endpoint `POST /api/groups/:id/emojis` accepts repeated `emoji` files with parallel `names` fields and returns `emojis` (the added list) plus the updated `group`.
+
+## Hover reaction toolbar
+Hovering a message (or tapping it on touch screens) shows a Discord-style toolbar above it: three quick reactions (🤍 😂 ❤️), an "add reaction" picker, edit (own messages only), reply, and a "more" menu (edit/delete/reply). Works in private chats and groups.
+
+## Login sessions (shared-device fix)
+The login token is no longer kept permanently by default. It lives in `sessionStorage` (cleared when the tab/browser closes). The login form has a **تذكرني على هذا الجهاز** checkbox that opts in to the old 30‑day persistent login. Old persistent tokens are ignored (everyone logs in once after this update). All `/api` responses are sent with `Cache-Control: no-store` and `Vary: Authorization`.
+
+**Important:** set a strong `JWT_SECRET` environment variable before deploying. The built‑in default is public in the source code, so anyone could forge a login token with it.
+
+## Stickers & message time
+- Stickers (from the sticker tab) are rendered Discord-style: a 160px image with no frame/zoom. They are recognised by their URL, so stickers already sent display correctly too. Reply previews show `[ملصق]`.
+- The sticker picker is a neat 3-column grid of equal tiles.
+- Message time appears only next to the author name. For consecutive messages from the same user, the time shows in the avatar column while hovering that message. The duplicate time under each message was removed (the "(معدلة)" tag stays).
+
+## Login stability fix
+`boot()` now clears the saved session only when the server rejects it (HTTP 401/404). Any other error (for example while drawing the friends list) no longer logs the user out. Also fixed a bug where the friends list threw an error and caused the logout loop.
+
+## Group settings, leaving a group, and mobile
+- The group header now has a back button on mobile (returns to the chats/groups list) and compact icon buttons (invite ＋, settings ⚙).
+- **إعدادات المجموعة** is available to every member. Owners get: rename, change/remove picture, **رفع إيموجيات** (moved here, multi-select up to 20), remove member, delete group. Regular members get **مغادرة المجموعة**.
+- New endpoint `POST /api/groups/:id/leave` (members only; the owner must delete the group instead).
+
+## Hidden site stickers & emojis manager (Ctrl + .)
+There is no visible button. A site admin presses **Ctrl + .** (⌘ + . on Mac) to open/close a panel that edits the **site's** stickers and standard emojis. Group emojis are never touched by it.
+- Stickers: upload several images (PNG/JPG/GIF/WebP, 5 MB each, up to 20) or paste a direct image URL; rename; delete.
+- Emojis: upload image emojis (2 MB each, up to 20, sent as `<:name:/site-emojis/file>` tokens), or paste text emojis (e.g. `😎🔥✨`); rename image emojis; delete.
+- Changes apply to every connected user instantly (socket event `site-assets-updated`).
+- Admin = usernames in the `SITE_ADMINS` environment variable (comma-separated). If unset, the **first registered account** is the admin. The server enforces this on every `/api/admin/*` call; non-admins pressing the shortcut see nothing.
+- On first start the existing hard-coded stickers/emojis are copied into the database (`site_stickers`, `site_emojis`); files live in `data/site_stickers` and `data/site_emojis`.
+
+## Emoji preview inside the message box
+The message box (private chats and groups) is now a rich editable field: custom/site/group emojis appear as real images while typing, before sending. The text sent to the server is unchanged (`<:name:url>`), so no server changes are needed. Pasted text is inserted as plain text, and Backspace removes an emoji image as one character.
+
+
+## Mobile long-press reactions & profile on avatar click
+- On touch devices the reaction toolbar appears only after **long-pressing** a message (private chats and groups). A single tap anywhere else hides it; a plain tap on a message no longer opens it, and hover styles no longer "stick" on touch screens. The full menu is still available via the ⋯ button.
+- Tapping any user's avatar in a private chat or a group opens their profile card (the private chat header avatar too). Group member payloads now include bio, banner and status so the card is complete. Your own avatar opens your card with an edit button.
+
+
+## Name color & font
+In **Profile settings** each user can pick any color for their display name (native color picker, with a reset button) and one of 5 fonts (Cairo, Amiri, Lalezar, Aref Ruqaa, Reem Kufi) or keep the default, with a live preview. The style is shown on the name in messages (private chats and groups), the friends list, the chat header, the profile card and the account menu, and updates live for everyone when changed.
+- Stored in two new `users` columns (`name_color` as `#rrggbb`, `name_font` as a whitelisted key); existing databases are upgraded automatically.
+- The server validates both values; anything invalid falls back to the default.
+- The fonts are loaded from Google Fonts (internet required); the name falls back to the normal font if they can't load.
+
+## Copy message button
+Every message (private chats and groups) now has a **📋 نسخ الرسالة** button in the hover/long-press toolbar and in the ⋯ / right-click menu. It copies the message text to the clipboard (custom emojis become `:name:`; stickers/attachment-only messages copy their link) and shows a small confirmation toast. Falls back to `execCommand('copy')` when the Clipboard API is unavailable (e.g. plain HTTP).
+
+## Avatar decorations (frames)
+Discord-style animated frames around the profile picture. Choose one in **إعدادات الملف الشخصي → إطار الصورة الشخصية** (live preview, "بدون إطار" to remove). The frame is stored in `users.avatar_decoration` (column added automatically on start) and is shown everywhere the avatar appears: friends list, chat header, messages, groups, profile card and settings. Images live in `public/decorations/<id>.png` (animated PNG, 288×288, drawn at exactly the avatar size). To add a new frame: drop `<id>.png` in that folder, add the id to `AVATAR_DECORATIONS` in `server.js` and to `AVATAR_DECORATIONS` in `public/app.js`.
+
+## Group stickers
+The group owner (only) can add stickers to a group. They appear in the **same sticker list** as the site stickers, right after them, under a heading with the group's name.
+- Add: **إعدادات المجموعة → رفع ملصقات**, or the **＋ إضافة** button in the sticker list while inside your own group (PNG/JPG/GIF/WebP, 5 MB each, up to 20 per upload, 50 per group).
+- Remove: owner only — the **×** on a sticker (hover, always visible on touch).
+- Inside a group chat the list shows that group's stickers; inside a private chat it shows the stickers of every group you belong to (same rule as group emojis).
+- Files live in `data/group_stickers` (served from `/group-stickers/<uuid>.<ext>`); sent as the image URL in the message body, so they render like any sticker. The server only lets a user send a group sticker if they are a member of that group (private chats, group chats and edits). Deleting the group deletes its sticker files.
+- API: `POST /api/groups/:id/stickers` (`sticker` files + parallel `names`), `DELETE /api/groups/:id/stickers/:stickerId`; the group payload now includes `stickers`.
