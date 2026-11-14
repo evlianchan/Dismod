@@ -3188,6 +3188,8 @@ if (siteAdminOverlay) {
     if (e.key === "Escape" && siteAdminOpen()) { closeSiteAdmin(); return; }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "Period") return;
     if (!me || !siteAdmin) return;
+    const ae = document.activeElement;
+    if (ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
     e.preventDefault();
     if (siteAdminOpen()) closeSiteAdmin(); else openSiteAdmin();
   });
@@ -3485,3 +3487,17 @@ function showGifFavorites() {
   gifChips.querySelectorAll(".gif-chip").forEach(c => c.classList.toggle("active", c.dataset.fav === "1"));
 }
 applyFavoriteOrder();
+
+// Fallback: ensure hidden admin menu shortcut works even if init block was interrupted
+if (!window.__saShortcutBound) {
+  window.__saShortcutBound = true;
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && typeof siteAdminOpen === "function" && siteAdminOpen()) { closeSiteAdmin(); return; }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "Period") return;
+    if (typeof me === "undefined" || !me || typeof siteAdmin === "undefined" || !siteAdmin) return;
+    const ae = document.activeElement;
+    if (ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+    e.preventDefault();
+    if (siteAdminOpen()) closeSiteAdmin(); else if (typeof openSiteAdmin === "function") openSiteAdmin();
+  });
+}
