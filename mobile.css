@@ -1,0 +1,207 @@
+/* ==========================================================================
+   Dismod — طبقة تحسين الجوال
+   تُحمَّل بعد style.css، وتعتمد على متغيرات الثيم (--accent, --panel, ...)
+   فتعمل مع كل الثيمات الفاتحة والداكنة. لا تغيّر أي سلوك برمجي.
+   ========================================================================== */
+
+/* زر الخروج داخل الإعدادات: مخفي على الحاسوب */
+.settings-logout-btn { display: none; }
+
+/* ---------- أساسيات اللمس (كل الشاشات التي تعمل باللمس) ---------- */
+@media (hover: none) {
+  html { -webkit-tap-highlight-color: transparent; }
+  button, a, .friend-item, .filter, .icon-btn, .emoji-tab { touch-action: manipulation; }
+  .messages, .friend-list, .sa-body, .shop-view { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  /* خط 16px يمنع iOS من تكبير الصفحة عند الضغط على حقل الكتابة */
+  input, textarea, select, .rich-input { font-size: 16px !important; }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --mob-top: 56px;
+    --mob-safe-b: env(safe-area-inset-bottom, 0px);
+    --mob-safe-t: env(safe-area-inset-top, 0px);
+    --tap: 44px;               /* أقل حجم مريح للمس */
+  }
+
+  /* ---------- الارتفاع الصحيح: dvh بدل vh (شريط المتصفح لا يقطع الشاشة) ---------- */
+  .app-shell { height: 100vh; height: 100dvh; padding-top: var(--mob-safe-t); background: var(--bg); }
+  .workspace { height: auto !important; flex: 1 1 0; min-height: 0; }
+  .shop-view { height: calc(100dvh - var(--mob-top) - var(--mob-safe-t)) !important; }
+
+  /* ---------- الشريط العلوي ---------- */
+  .topbar {
+    height: var(--mob-top);
+    padding: 0 12px;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid var(--line);
+    box-shadow: none;
+  }
+  .brand b { font-size: 17px; letter-spacing: .2px; }
+  .brand-icon-sm { width: 30px; height: 30px; border-radius: 10px; font-size: 15px; }
+  .top-actions { gap: 6px; }
+  .icon-btn { min-width: 38px; min-height: 38px; border-radius: 12px; }
+  .user-name { display: none !important; }            /* نكتفي بالصورة لتوفير المساحة */
+  .user-profile-btn { padding: 3px; border-radius: 999px; }
+
+  /* ---------- القائمة الجانبية (الأصدقاء/المجموعات) ---------- */
+  .sidebar { padding: 14px 14px calc(14px + var(--mob-safe-b)); background: var(--bg); }
+  .side-heading { margin-bottom: 12px; }
+  .side-heading h2 { font-size: 20px; font-weight: 800; }
+  .side-heading p { display: none; }
+  .side-actions { gap: 6px; }
+  .side-actions .icon-btn { width: 40px; height: 40px; background: var(--panel); border: 1px solid var(--line); }
+
+  /* تبويبات الأصدقاء/المجموعات كأزرار قابلة للمس بسهولة */
+  .filter-row { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: var(--card-bg); border-radius: 14px; margin-bottom: 12px; }
+  .filter { text-align: center; padding: 10px 0; border-radius: 11px; font-size: 14px; font-weight: 700; }
+  .filter.active { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  /* بطاقات الأصدقاء */
+  .friend-item {
+    min-height: 64px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    gap: 12px;
+    border-radius: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    transition: transform .12s ease, background .12s ease;
+  }
+  .friend-item:active { transform: scale(.985); background: var(--accent-soft); }
+  .friend-meta b { font-size: 15px; }
+  .friend-meta p { font-size: 12.5px; color: var(--muted); }
+
+  #createGroupBtn { min-height: var(--tap); border-radius: 14px; font-size: 14px; font-weight: 700; }
+  .sidebar-foot { display: none !important; }
+
+  /* ---------- لوحة المحادثة وانتقالها ---------- */
+  .sidebar, .chat-panel { transition: transform .28s cubic-bezier(.32,.72,0,1); will-change: transform; }
+  .chat-panel { background: var(--bg); }
+
+  .chat-head {
+    height: 60px;
+    padding: 0 8px;
+    gap: 4px;
+    background: color-mix(in srgb, var(--panel) 90%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+  }
+  .mobile-back-btn { width: var(--tap); height: var(--tap); border-radius: 14px; font-size: 20px; }
+  .mobile-back-btn:active { background: var(--accent-soft); }
+  .chat-head-left { gap: 10px; min-width: 0; flex: 1; }
+  .chat-head-info { min-width: 0; }
+  .chat-head-info b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- الرسائل ---------- */
+  .messages { padding: 14px 10px 10px; gap: 4px; scroll-behavior: smooth; }
+  .message-row { max-width: 90%; }
+  .message-row .message { font-size: 15px; line-height: 1.7; border-radius: 18px; padding: 9px 13px; }
+  .message-row .message > p { font-size: 15px; line-height: 1.7; }
+  .message-row img, .message-row video { max-width: 100%; height: auto; border-radius: 14px; }
+  .message-reactions { gap: 5px; }
+  .message-reactions button, .message-reactions .reaction { min-height: 30px; padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+
+  /* ---------- شريط الكتابة ---------- */
+  .composer {
+    padding: 8px 10px calc(8px + var(--mob-safe-b));
+    gap: 6px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    align-items: flex-end;
+  }
+  .composer .rich-input, .composer input:not([type=file]) {
+    min-height: 44px;
+    padding: 9px 16px;
+    line-height: 26px;
+    border-radius: 24px;
+    background: var(--bg);
+  }
+  .composer .rich-input:focus, .composer input:not([type=file]):focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .attach-btn, .emoji-btn, .gif-btn, .composer .icon-btn { width: 42px; height: 42px; min-width: 42px; }
+  .send-btn {
+    width: 44px; height: 44px; min-width: 44px; padding: 0;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: 0;
+    box-shadow: 0 4px 12px -3px var(--accent);
+  }
+  .send-btn:active { transform: scale(.92); }
+
+  /* ---------- القوائم المنبثقة (إيموجي/GIF/ثيم/بروفايل) ---------- */
+  #emojiPickerMenu, .gif-picker-menu {
+    position: fixed !important;
+    inset: auto 8px calc(70px + var(--mob-safe-b)) 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 55dvh;
+    border-radius: 20px;
+    box-shadow: 0 -8px 40px rgba(0,0,0,.28);
+  }
+  .theme-menu { left: 12px !important; right: 12px; width: auto !important; top: calc(var(--mob-top) + 8px) !important; border-radius: 18px; }
+  .profile-dropdown { max-width: calc(100vw - 24px); }
+
+  /* ---------- النوافذ: تظهر كورقة سفلية (Bottom Sheet) ---------- */
+  .app-dialog-backdrop { align-items: end; padding: 0; }
+  .app-dialog-card {
+    width: 100%;
+    max-height: 90dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 12px 18px calc(18px + var(--mob-safe-b));
+    animation: mobSheetUp .26s cubic-bezier(.32,.72,0,1);
+  }
+  .app-dialog-card::before {                      /* مقبض السحب */
+    content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 14px;
+    border-radius: 4px; background: var(--line);
+  }
+  .app-dialog-footer button, .app-dialog-action { min-height: var(--tap); }
+
+  /* ---------- المتجر والإنجازات ---------- */
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .shop-item { border-radius: 18px; }
+  .site-admin { width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: none !important; border-radius: 0 !important; }
+
+  /* ---------- نافذة الدخول/التسجيل ---------- */
+  .auth-wrap { padding: 16px; align-items: center; min-height: 100dvh; }
+  .auth-card { width: 100%; max-width: 440px; border-radius: 26px; padding: 26px 20px; }
+  .auth-card input { min-height: 48px; border-radius: 14px; }
+  .auth-card button.primary, .auth-card .primary { min-height: 50px; border-radius: 14px; font-size: 16px; font-weight: 800; }
+
+  /* ---------- زر تسجيل الخروج داخل الإعدادات ---------- */
+  .settings-logout-btn {
+    display: block; width: 100%; min-height: 48px; margin-top: 10px;
+    border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer;
+    color: #dc4444; background: rgba(220, 68, 68, .08); border: 1px solid rgba(220, 68, 68, .28);
+  }
+  .settings-logout-btn:active { background: rgba(220, 68, 68, .16); }
+
+  /* ---------- أزرار عامة ---------- */
+  button.primary, button.secondary-btn { min-height: 42px; }
+  .context-menu button { min-height: 46px; font-size: 15px; }
+}
+
+/* هواتف صغيرة جداً */
+@media (max-width: 360px) {
+  .message-row { max-width: 94%; }
+  .shop-grid { grid-template-columns: 1fr; }
+  .top-actions { gap: 3px; }
+}
+
+/* الشاشة الأفقية: نوفر ارتفاعاً أكبر للرسائل */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 480px) {
+  :root { --mob-top: 46px; }
+  .topbar { height: 46px; }
+  .chat-head { height: 48px; }
+}
+
+@keyframes mobSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .chat-panel, .app-dialog-card, .messages { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
