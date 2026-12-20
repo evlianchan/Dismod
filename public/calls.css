@@ -1,0 +1,110 @@
+/* المكالمات الصوتية (الخاص فقط) — تصميم مشابه لديسكورد */
+.call-head-right{display:flex;align-items:center;gap:10px;min-width:0}
+.call-head-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border-radius:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.call-head-btn:hover{background:var(--accent-soft);color:var(--text)}
+.call-head-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ألوان واجهة المكالمة ثابتة (داكنة دائماً) مثل ديسكورد */
+.call-panel,.call-stage{--c-bg:#111214;--c-tile:#1e1f22;--c-btn:#2b2d31;--c-btn-h:#3a3c43;--c-red:#da373c;--c-green:#23a55a;--c-text:#f2f3f5;--c-sub:#b5bac1;color:var(--c-text)}
+
+/* ===== البطاقة المصغّرة: الرنين + وضع التصغير ===== */
+.call-panel{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10050;width:min(400px,94vw);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:var(--c-bg);border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.5);direction:rtl;animation:callIn .22s ease-out}
+.call-panel.hidden{display:none}
+@keyframes callIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+.call-panel .call-avatar{width:48px;height:48px;flex:none}
+.call-panel.ringing .call-avatar{animation:callPulse 1.4s ease-in-out infinite}
+@keyframes callPulse{0%,100%{box-shadow:0 0 0 0 rgba(35,165,90,.55)}50%{box-shadow:0 0 0 10px rgba(35,165,90,0)}}
+.call-info{flex:1;min-width:0}
+.call-info b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c-text)}
+.call-info span{display:block;font-size:12.5px;color:var(--c-sub);margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.5}
+.call-actions{display:flex;gap:8px;flex:none}
+.call-btn{width:44px;height:44px;border-radius:50%;border:none;display:grid;place-items:center;cursor:pointer;color:var(--c-text,#fff);font-size:18px;background:var(--c-btn,#2b2d31);transition:background .15s,border-radius .15s}
+.call-btn:hover{background:var(--c-btn-h,#3a3c43)}
+.call-btn:active{transform:scale(.95)}
+.call-btn.accept{background:#23a55a}.call-btn.accept:hover{background:#1a7f43}
+.call-btn.hang{background:#da373c}.call-btn.hang:hover{background:#a12828}
+.call-btn.muted{background:#f2f3f5;color:#da373c}.call-btn.muted:hover{background:#d9dadc}
+.call-btn.sharing{background:#23a55a;color:#fff}.call-btn.sharing:hover{background:#1a7f43}
+.call-btn svg{width:20px;height:20px}
+.call-btn.hang svg{transform:rotate(135deg)}
+
+/* ===== منصة المكالمة داخل المحادثة ===== */
+.call-stage{flex:none;display:flex;flex-direction:column;background:#000;height:clamp(250px,40vh,420px);position:relative;border-bottom:1px solid rgba(255,255,255,.06);direction:rtl}
+.call-stage.streaming{height:clamp(340px,64vh,660px)}
+.call-stage.cs-off{display:none}
+.cs-top{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13px;color:var(--c-sub);flex:none}
+.cs-title{font-weight:700;color:var(--c-text)}
+.cs-time{font-variant-numeric:tabular-nums;margin-inline-end:auto}
+.cs-icon{width:30px;height:30px;border:0;border-radius:6px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;display:grid;place-items:center;font-size:14px}
+.cs-icon:hover{background:rgba(255,255,255,.2)}
+.cs-icon svg{width:18px;height:18px}
+.cs-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 14px 6px}
+.cs-tiles{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:12px}
+.call-stage.streaming .cs-tiles{flex:none;height:96px}
+.cs-tile{position:relative;height:100%;max-height:230px;aspect-ratio:16/9;max-width:46%;border-radius:8px;background:var(--c-tile);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 0 var(--c-green);transition:box-shadow .12s}
+.call-stage.streaming .cs-tile{max-height:96px}
+.cs-tile.speaking{box-shadow:inset 0 0 0 3px var(--c-green)}
+.cs-ava .avatar{width:84px;height:84px;font-size:28px}
+.call-stage.streaming .cs-ava .avatar{width:48px;height:48px;font-size:16px}
+.cs-name{position:absolute;bottom:8px;inset-inline-start:8px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);padding:3px 8px;border-radius:4px;background:rgba(0,0,0,.6);font-size:13px;color:#fff}
+.cs-name b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-mic{display:none;width:16px;height:16px;color:#f23f43}
+.cs-mic.on{display:inline-block}
+.cs-mic svg{width:16px;height:16px}
+.cs-live{position:absolute;top:8px;inset-inline-end:8px;padding:2px 8px;border-radius:4px;background:#ed4245;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}
+.cs-watch{position:absolute;inset-inline:0;bottom:36px;margin:auto;width:max-content;padding:6px 14px;border:0;border-radius:4px;background:#5865f2;color:#fff;font-weight:700;cursor:pointer}
+.cs-watch:hover{background:#4752c4}
+.cs-stream{position:relative;flex:1;min-height:0;border-radius:8px;overflow:hidden;background:#000;display:flex}
+.cs-stream.hidden,.cs-selfshare.hidden,.cs-live.hidden,.cs-watch.hidden{display:none}
+.cs-stream video{width:100%;height:100%;object-fit:contain;background:#000}
+.cs-badge{position:absolute;top:10px;inset-inline-start:10px;display:flex;align-items:center;gap:6px;padding:3px 9px;border-radius:4px;background:#ed4245;color:#fff;font-size:11px;font-weight:800}
+.cs-badge i{width:7px;height:7px;border-radius:50%;background:#fff}
+.cs-sbar{position:absolute;bottom:0;inset-inline:0;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:13px;opacity:0;transition:opacity .15s}
+.cs-sbar>div{display:flex;gap:6px}
+.cs-stream:hover .cs-sbar,.cs-stream:focus-within .cs-sbar{opacity:1}
+@media(hover:none){.cs-sbar{opacity:1}}
+.cs-selfshare{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(35,165,90,.16);border:1px solid rgba(35,165,90,.5);font-size:13.5px}
+.cs-selfshare b{flex:1}
+.cs-ss-ico svg{width:20px;height:20px;color:#23a55a}
+.cs-selfshare button{border:0;border-radius:4px;background:#da373c;color:#fff;font-weight:700;padding:6px 12px;cursor:pointer}
+.cs-selfshare button:hover{background:#a12828}
+.cs-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 14px 14px}
+.cs-bar .call-btn{width:48px;height:48px}
+.cs-bar .call-btn.hang{width:64px;border-radius:24px}
+.cs-bar .call-btn svg{width:22px;height:22px}
+
+/* الهاتف */
+@media(max-width:600px){
+  .call-panel{top:calc(8px + env(safe-area-inset-top,0px));width:calc(100vw - 16px);flex-wrap:wrap;gap:10px 12px;padding:12px}
+  .call-info{flex:1 1 0}
+  .call-info span{white-space:normal}
+  .call-actions{flex:1 1 100%;justify-content:center;gap:18px}
+  .call-btn{width:56px;height:56px}
+  .call-btn svg{width:24px;height:24px}
+  .call-stage{height:clamp(220px,34vh,340px)}
+  .call-stage.streaming{height:clamp(260px,46vh,420px)}
+  .cs-tile{max-width:48%}
+  .cs-ava .avatar{width:60px;height:60px;font-size:20px}
+  .cs-bar .call-btn{width:46px;height:46px}
+  .cs-bar .call-btn.hang{width:60px}
+}
+
+/* نافذة جودة البث */
+.cq-back{position:fixed;inset:0;z-index:10100;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px;direction:rtl}
+.cq{width:min(420px,100%);background:#313338;color:#f2f3f5;border-radius:8px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.cq h3{margin:0 0 14px;font-size:20px}
+.cq label{display:block;margin:14px 0 6px;font-size:12px;font-weight:700;color:#b5bac1}
+.cq-seg,.cq-presets{display:flex;gap:6px;flex-wrap:wrap}
+.cq-seg button,.cq-presets button{flex:1;min-width:64px;padding:9px 8px;border:0;border-radius:4px;background:#1e1f22;color:#dbdee1;font-weight:600;cursor:pointer}
+.cq-seg button:hover,.cq-presets button:hover{background:#2b2d31}
+.cq-seg button.on,.cq-presets button.on{background:#5865f2;color:#fff}
+.cq-presets button{font-size:12.5px}
+.cq-hint{margin:14px 0 0;font-size:12.5px;line-height:1.6;color:#b5bac1}
+.cq-actions{display:flex;justify-content:flex-start;gap:8px;margin-top:18px}
+.cq-ok{padding:9px 18px;border:0;border-radius:4px;background:#5865f2;color:#fff;font-weight:700;cursor:pointer}
+.cq-ok:hover{background:#4752c4}
+.cq-cancel{padding:9px 18px;border:0;border-radius:4px;background:transparent;color:#f2f3f5;font-weight:600;cursor:pointer}
+.cq-cancel:hover{text-decoration:underline}
+.cs-qlabel{font-style:normal;font-weight:400;font-size:12px;color:#b5bac1}
+.cs-selfshare button.cs-q{background:rgba(255,255,255,.14)}
+.cs-selfshare button.cs-q:hover{background:rgba(255,255,255,.24)}
