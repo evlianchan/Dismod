@@ -3648,3 +3648,11 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 #messages .message-row .avatar-container, #groupMessages .message-row .avatar-container { width: 50px; height: 50px; flex: 0 0 50px; }
 #messages .message-row .avatar.message-avatar, #groupMessages .message-row .avatar.message-avatar { width: 50px !important; height: 50px !important; min-width: 50px; font-size: 18px; background-size: cover; }
 #messages .message-row.message-continuation .avatar-container, #groupMessages .message-row.message-continuation .avatar-container { height: 0; }
+
+/* تكبير (Zoom) محتوى الدردشة على الكمبيوتر: غيّر 1.25 لتكبير أكثر أو أقل */
+@media (min-width: 769px) {
+  #messages, #groupMessages { zoom: 1.25; }
+  #messages .message-row .avatar-container, #groupMessages .message-row .avatar-container { width: 42px; height: 42px; flex-basis: 42px; }
+  #messages .message-row .avatar.message-avatar, #groupMessages .message-row .avatar.message-avatar { width: 42px !important; height: 42px !important; min-width: 42px; }
+  #messages .message-row.message-continuation .avatar-container, #groupMessages .message-row.message-continuation .avatar-container { height: 0; }
+}
