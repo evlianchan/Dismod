@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Dismod — تصميم مشابه لديسكورد
+   يُحمَّل بعد كل ملفات الـ CSS. الألوان من ثيم "discord" (الافتراضي)،
+   والهيكل المسطّح يعمل مع بقية الثيمات أيضاً.
+   ========================================================================== */
+
+/* ---------- ثيم ديسكورد ---------- */
+:root[data-theme="discord"] {
+  color-scheme: dark;
+  --accent: #5865f2;
+  --accent2: #7983f5;
+  --accent-soft: rgba(88, 101, 242, 0.15);
+  --accent-border: rgba(88, 101, 242, 0.45);
+  --bg: #313338;
+  --panel: #2b2d31;
+  --card-bg: #1e1f22;
+  --text: #dbdee1;
+  --muted: #949ba4;
+  --line: #3f4147;
+  --shadow: 0 8px 16px rgba(0, 0, 0, 0.24);
+  --msg-other-bg: #313338;
+  --msg-other-text: #dbdee1;
+  --msg-mine-bg: #313338;
+  --msg-mine-text: #dbdee1;
+  --msg-border: #3f4147;
+  --hover: rgba(78, 80, 88, 0.45);
+  --d-chat: #313338;
+  --d-side: #2b2d31;
+  --d-dark: #1e1f22;
+  --d-foot: #232428;
+  --d-input: #383a40;
+  --d-hover: rgba(78, 80, 88, 0.3);
+  --d-sel: rgba(78, 80, 88, 0.6);
+  --d-line: #1f2023;
+}
+
+/* قيم افتراضية لبقية الثيمات */
+:root {
+  --d-chat: var(--bg);
+  --d-side: var(--panel);
+  --d-dark: var(--panel);
+  --d-foot: var(--card-bg);
+  --d-input: var(--card-bg);
+  --d-hover: var(--accent-soft);
+  --d-sel: var(--accent-soft);
+  --d-line: var(--line);
+  --hover: var(--accent-soft);
+}
+
+/* ---------- عام ---------- */
+body { background-image: none !important; background-color: var(--d-chat); }
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1a1b1e; border: 3px solid transparent; background-clip: content-box; border-radius: 8px; }
+:root:not([data-theme="discord"]) ::-webkit-scrollbar-thumb { background: var(--line); background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-clip: content-box; }
+
+button.primary, .primary {
+  background: var(--accent); border-radius: 4px; box-shadow: none; font-weight: 600;
+}
+button.primary:hover { background: #4752c4; filter: none; box-shadow: none; }
+:root:not([data-theme="discord"]) button.primary:hover { background: var(--accent2); }
+.secondary-btn { border-radius: 4px; }
+.icon-btn { border-radius: 6px; }
+.icon-btn:hover { background: var(--d-hover); }
+
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]), textarea, select {
+  border-radius: 4px;
+}
+:root[data-theme="discord"] input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),
+:root[data-theme="discord"] textarea, :root[data-theme="discord"] select {
+  background: var(--d-dark); border: 0; color: var(--text);
+}
+:root[data-theme="discord"] input:focus, :root[data-theme="discord"] textarea:focus, :root[data-theme="discord"] select:focus {
+  box-shadow: 0 0 0 2px var(--accent) !important; border-color: transparent;
+}
+
+/* ---------- شاشة الدخول ---------- */
+:root[data-theme="discord"] .auth-wrap {
+  background: radial-gradient(1200px 700px at 20% 0%, #7983f5 0%, transparent 60%), #5865f2;
+}
+:root[data-theme="discord"] .auth-card {
+  background: var(--d-chat); border: 0; border-radius: 5px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+}
+
+/* ---------- الهيكل (حاسوب) ---------- */
+@media (min-width: 769px) {
+  .app-shell:not(.hidden) { max-width: none; margin: 0; padding: 0; background: var(--d-chat); }
+
+  .topbar {
+    height: 48px; margin: 0; padding: 0 12px; border-radius: 0; border: 0;
+    background: var(--d-dark); box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-bottom: 1px solid var(--d-line);
+  }
+  .brand-icon-sm { border-radius: 8px; background: var(--accent-soft); }
+  .user-profile-btn { border-radius: 6px; padding: 4px 10px 4px 6px; }
+  .user-profile-btn:hover { background: var(--d-hover); }
+  .topbar-ach, .coin-pill { background: transparent; border: 0; }
+  .topbar-ach:hover { background: var(--d-hover); }
+
+  .workspace { gap: 0; grid-template-columns: 280px minmax(0, 1fr); background: var(--d-chat); }
+  @media (min-width: 1500px) { .workspace { grid-template-columns: 300px minmax(0, 1fr); } }
+  @media (max-width: 1024px) { .workspace { grid-template-columns: 240px minmax(0, 1fr); gap: 0; } }
+
+  .sidebar, .chat-panel { border-radius: 0; box-shadow: none; border: 0; }
+  .sidebar { background: var(--d-side); padding: 0; border-inline-start: 1px solid var(--d-line); }
+  .chat-panel { background: var(--d-chat); }
+
+  /* رأس القائمة (مثل مربع البحث في ديسكورد) */
+  .side-heading { padding: 0 12px; height: 48px; flex: none; border-bottom: 1px solid var(--d-line); box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+  .side-heading h2 { font-size: 15px; font-weight: 700; }
+  .side-heading p { display: none; }
+  .side-actions .icon-btn { width: 30px; height: 30px; background: transparent; border: 0; border-radius: 4px; font-size: 16px; }
+  .side-actions .icon-btn:hover { background: var(--d-hover); }
+  .filter-row { display: flex; gap: 4px; padding: 8px 8px 4px; margin: 0; background: transparent; border-radius: 0; flex: none; }
+  .filter { padding: 6px 12px; border-radius: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .filter:hover { background: var(--d-hover); color: var(--text); }
+  .filter.active { background: var(--d-sel); color: var(--text); box-shadow: none; }
+
+  .friend-list { padding: 4px 8px; }
+  .friend-item {
+    border: 0; border-radius: 4px; padding: 6px 8px; margin: 0 0 2px; box-shadow: none;
+    background: transparent !important; transition: background .1s;
+  }
+  .friend-item::before { display: none; }
+  .friend-item:hover { background: var(--d-hover) !important; }
+  .friend-item.selected { background: var(--d-sel) !important; box-shadow: none; }
+  .friend-item.selected .friend-meta b, .friend-item.selected b { color: #fff; }
+  :root:not([data-theme="discord"]) .friend-item.selected b { color: var(--text); }
+  .friend-item .avatar { width: 32px; height: 32px; }
+  .friend-meta b { font-size: 15px; font-weight: 500; }
+
+  #createGroupBtn, #joinGroupBtn { width: auto !important; margin: 6px 8px 8px !important; background: var(--d-dark); border: 0; border-radius: 4px; color: var(--text); font-size: 13px; }
+  #createGroupBtn:hover, #joinGroupBtn:hover { background: #111214; }
+  .sidebar-foot { margin: 0; padding: 0 12px; height: 52px; flex: none; background: var(--d-foot); border-top: 0; font-size: 12px; }
+
+  /* رأس المحادثة */
+  .chat-head {
+    height: 48px; padding: 0 16px; background: var(--d-chat);
+    border-bottom: 0; box-shadow: 0 1px 0 rgba(0, 0, 0, .2), 0 1.5px 0 rgba(0,0,0,.05);
+    -webkit-backdrop-filter: none; backdrop-filter: none; flex: none; position: relative; z-index: 2;
+  }
+  .chat-head .avatar-md { width: 24px; height: 24px; font-size: 11px; }
+  .chat-head-info b { font-size: 16px; font-weight: 700; display: inline; }
+  .chat-head-info p { display: inline; margin-inline-start: 8px; font-size: 13px; }
+  .chat-head-status { background: transparent; border: 0; color: var(--muted); padding: 0 6px; }
+
+  /* الرسائل: صفوف مسطّحة بعرض كامل */
+  .messages { padding: 16px 0 12px; gap: 0; background: var(--d-chat); }
+  .messages > .message-row, .messages > .message-row.mine {
+    max-width: none; width: 100%; box-sizing: border-box; padding: 2px 16px 2px 16px; margin-top: 0; gap: 14px;
+  }
+  .messages > .message-row:not(.message-continuation) { margin-top: 16px; padding-top: 2px; }
+  .messages > .message-row:hover { background: rgba(2, 2, 2, .06); }
+  :root:not([data-theme="discord"]) .messages > .message-row:hover { background: var(--d-hover); }
+  .message-row .avatar-container .avatar { width: 40px; height: 40px; }
+  .message { font-size: 16px; line-height: 1.375; }
+  .message-author strong { font-size: 16px; font-weight: 500; }
+  .message-author time { font-size: 12px; }
+
+  /* صندوق الكتابة */
+  .composer { padding: 0 16px 24px; border-top: 0; background: var(--d-chat); gap: 8px; align-items: center; }
+  .composer .rich-input, .composer input:not([type=file]) {
+    min-height: 44px; border-radius: 8px; background: var(--d-input); border: 0; font-size: 16px; padding: 10px 14px;
+  }
+  .attach-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--d-input); color: var(--muted); border: 0; }
+  .attach-btn:hover { background: var(--d-sel); color: var(--text); }
+  .send-btn { height: 44px; border-radius: 8px; padding: 0 20px; font-size: 14px; }
+}
+
+/* ---------- الجوال ---------- */
+@media (max-width: 768px) {
+  .app-shell { background: var(--d-chat); }
+  .topbar { background: var(--d-dark); border-bottom: 1px solid var(--d-line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sidebar { background: var(--d-side); }
+  .chat-panel, .messages, .composer { background: var(--d-chat); }
+  .chat-head { background: var(--d-chat); box-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
+  .friend-item { border: 0 !important; border-radius: 6px; background: transparent !important; box-shadow: none; }
+  .friend-item::before { display: none; }
+  .friend-item.selected, .friend-item:active { background: var(--d-sel) !important; }
+  .filter-row { background: var(--d-dark); }
+  .filter.active { background: var(--d-sel); color: var(--text); }
+  .composer .rich-input, .composer input:not([type=file]) { background: var(--d-input); border: 0; border-radius: 8px; }
+}
+
+/* ---------- نوافذ وقوائم ---------- */
+.app-dialog-card, .site-admin { border-radius: 8px; }
+.profile-dropdown, .theme-menu, .context-menu { border-radius: 8px; box-shadow: 0 8px 16px rgba(0, 0, 0, .4); }
+:root[data-theme="discord"] .profile-dropdown, :root[data-theme="discord"] .theme-menu,
+:root[data-theme="discord"] .context-menu, :root[data-theme="discord"] .reaction-picker { background: #111214; border-color: #1e1f22; }
+.context-menu button { border-radius: 4px; }
+.reaction-chip, .reaction-add { border-radius: 8px; }
+.reaction-chip.reacted { background: rgba(88,101,242,.2); border-color: var(--accent); }
+.status-indicator { border-color: var(--d-side); }
+
+/* ---------- تحسينات إضافية ---------- */
+.topbar .icon-btn, .topbar .user-profile-btn, .topbar .coin-pill, .topbar .topbar-ach { border: 0; background: transparent; box-shadow: none; }
+.topbar .icon-btn:hover, .topbar .user-profile-btn:hover, .topbar .coin-pill:hover { background: var(--d-hover); }
+.filter-row .filter { border: 0; white-space: nowrap; }
+@media (min-width: 769px) {
+  .filter { padding: 6px 10px; font-size: 13.5px; }
+  #chatAvatar, #groupChatAvatar { width: 28px !important; height: 28px !important; font-size: 12px; }
+  .chat-head .status-indicator { width: 9px; height: 9px; }
+  .composer .send-btn { width: 44px; min-width: 44px; padding: 0; border-radius: 8px; box-shadow: none; display: grid; place-items: center; }
+  .composer .send-btn:hover { background: #4752c4; }
+  .composer-hint { color: var(--muted); opacity: .7; font-size: 11.5px; background: var(--d-chat); }
+}
+
+/* النوافذ المنبثقة (إضافة صديق، الإعدادات...) تظهر فوق كل عناصر الصفحة والقوائم */
+.modal { z-index: 10040; }
+.modal > .modal-card { z-index: auto; }
+
+/* ===== قائمة أعضاء القروب ===== */
+#activeGroupChat { position: relative; }
+.group-members-panel { display: none; position: absolute; top: 0; bottom: 0; right: 0; width: 260px; z-index: 30; background: var(--panel); border-left: 1px solid rgba(128,128,128,.25); }
+.group-members-list { height: 100%; overflow-y: auto; padding: 10px 8px; box-sizing: border-box; overscroll-behavior: contain; }
+.group-members-title { font-size: 12px; font-weight: 700; opacity: .65; padding: 10px 8px 4px; }
+.group-members-backdrop { display: none; }
+@media (min-width: 769px) {
+  #activeGroupChat.members-open { padding-right: 260px; }
+  #activeGroupChat.members-open .group-members-panel { display: block; }
+}
+@media (max-width: 768px) {
+  #groupMembersBtn { display: none; }
+  .group-members-panel { display: block; position: fixed; width: min(280px, 82vw); z-index: 61; border-left: 0; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); transform: translateX(100%); visibility: hidden; transition: transform .22s ease, visibility .22s; }
+  .members-open .group-members-panel { transform: none; visibility: visible; }
+  .members-open .group-members-backdrop { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.5); }
+}
+.group-members-list .friend-item { display: flex; align-items: center; justify-content: space-between; }
+.group-members-list .friend-item-left { min-width: 0; }
+.member-more { flex: none; position: relative; z-index: 2; background: none; border: 0; color: var(--text); font-size: 20px; line-height: 1; padding: 8px 10px; cursor: pointer; opacity: .7; }
+.member-more:hover { opacity: 1; }
+#friendContextMenu { z-index: 1000 !important; }
+/* ===== شعار الموقع ===== */
+.auth-logo { display: block; width: 96px; height: 96px; margin: 0 auto 14px; }
+.topbar-logo { width: 30px; height: 30px; flex: none; margin-inline-end: 6px; user-select: none; }
