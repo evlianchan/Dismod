@@ -195,6 +195,11 @@ function initRichComposer(el) {
     if (e.shiftKey || window.matchMedia('(hover: none)').matches) insertComposerNewline(el);
   }, true);
   el.addEventListener('beforeinput', e => {
+    // بعض لوحات مفاتيح الجوال تمرر صور GIF والملصقات هنا بدون حدث paste
+    if (e.inputType === 'insertFromPaste' || e.inputType === 'insertReplacementText') {
+      const imgs = clipboardImageFiles(e.dataTransfer);
+      if (imgs.length) { e.preventDefault(); attachPastedImages(el, imgs); return; }
+    }
     // لوحات مفاتيح الجوال لا ترسل keydown دائماً: نعالج السطر الجديد هنا أيضاً
     if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
       e.preventDefault();
@@ -220,6 +225,17 @@ function initRichComposer(el) {
   });
 }
 ['messageInput', 'groupMessageInput'].forEach(id => initRichComposer(document.getElementById(id)));
+
+// زر الإرسال على الجوال: نرسل عند رفع الإصبع مباشرة دون أن يفقد مربع الكتابة التركيز،
+// وإلا قد تُغلق لوحة المفاتيح ويتحرك الزر قبل وصول الضغطة
+document.querySelectorAll('#messageForm .send-btn, #groupMessageForm .send-btn').forEach(btn => {
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], r = btn.getBoundingClientRect();
+    e.preventDefault(); // يمنع click إضافياً (حتى لا تُرسل الرسالة مرتين)
+    if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) btn.form.requestSubmit();
+  });
+});
 
 let siteAdmin = false, siteOwner = false, siteAssets = { stickers: [], emojis: [], decorations: [], decorationCategories: [] };
 let achievements = [];
