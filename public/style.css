@@ -3101,12 +3101,13 @@ html[lang="en"] .friend-bio-box { direction: ltr; }
    ===================================================================== */
 .pf-card {
   display: block; align-items: initial; text-align: start; padding: 0;
-  width: min(400px, 100%); max-height: min(90vh, 780px); overflow-x: hidden; overflow-y: auto;
+  width: min(400px, 100%); max-height: min(90vh, 780px); display: flex; flex-direction: column; overflow: hidden;
   border-radius: 26px; border: 1px solid var(--accent-border);
   background: linear-gradient(180deg, var(--panel) 0%, var(--accent-soft) 100%);
   box-shadow: 0 28px 70px -12px rgba(0, 0, 0, .45);
-  scrollbar-width: thin; animation: popIn .2s ease;
+  animation: popIn .2s ease;
 }
+.pf-scroll { min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
 .pf-card.has-profile-theme { background: var(--pt-bg-v) !important; border-color: var(--pt-line); }
 .pf-card .friend-profile-banner {
   width: 100%; margin: 0; height: 136px; border-radius: 0; border-bottom: 0;
