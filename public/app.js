@@ -1073,6 +1073,8 @@ function showFriendContextMenu(x, y, friend) {
   $("friendCtxRemoveBtn").classList.toggle("hidden", !isFr);
   $("friendCtxBlockBtn").classList.toggle("hidden", self);
   $("friendCtxBlockBtn").textContent = blocked ? "🔓 إلغاء الحظر" : "🚫 حظر";
+  // المنشن متاح فقط لمن هو مشارك في المحادثة المفتوحة
+  $("friendCtxMentionBtn").classList.toggle("hidden", self || !friend.username || !mentionParticipants().some(u => u.id === friend.id));
   menu.classList.remove("hidden");
   const vw = window.innerWidth, vh = window.innerHeight;
   menu.style.left = Math.max(8, Math.min(x, vw - menu.offsetWidth - 8)) + "px";
@@ -1084,6 +1086,22 @@ $("friendCtxProfileBtn").onclick = () => {
   if (activeFriendMenuTarget) {
     openFriendProfile(activeFriendMenuTarget);
   }
+};
+
+// يكتب @username في مربع الكتابة بمكان المؤشر دون إرسال
+$("friendCtxMentionBtn").onclick = e => {
+  e.stopPropagation();
+  $("friendContextMenu").classList.add("hidden");
+  const u = activeFriendMenuTarget, input = activeComposerInput();
+  if (!u?.username || !input) return;
+  let before = input.value;
+  if (input._lastRange && input.contains(input._lastRange.startContainer)) {
+    const range = document.createRange();
+    range.selectNodeContents(input);
+    range.setEnd(input._lastRange.startContainer, input._lastRange.startOffset);
+    before = range.toString().replace(/\u200b/g, "");
+  }
+  insertIntoComposer(input, `${before && !/\s$/.test(before) ? " " : ""}@${u.username} `);
 };
 
 const ctxRun = fn => async () => {
