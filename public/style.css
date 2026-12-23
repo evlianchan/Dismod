@@ -3960,3 +3960,63 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .translate-auto { display: flex; gap: 8px; align-items: center; }
 .translate-menu small { color: var(--muted); }
 .translate-menu .translate-auto input { width: auto; margin: 0; flex: none; }
+
+/* Gradient mixes for the paid themes */
+:root[data-theme="graphite"] { --g1: #6366f1; --g2: #0ea5e9; --g3: #a855f7; }
+.theme-opt[data-theme="graphite"] .theme-opt-preview { background: linear-gradient(135deg, #6366f1, #0ea5e9, #a855f7); }
+.theme-opt[data-theme="graphite"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="amethyst"] { --g1: #7c3aed; --g2: #d946ef; --g3: #2563eb; }
+.theme-opt[data-theme="amethyst"] .theme-opt-preview { background: linear-gradient(135deg, #7c3aed, #d946ef, #2563eb); }
+.theme-opt[data-theme="amethyst"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="rose"] { --g1: #e11d74; --g2: #9333ea; --g3: #f97316; }
+.theme-opt[data-theme="rose"] .theme-opt-preview { background: linear-gradient(135deg, #e11d74, #9333ea, #f97316); }
+.theme-opt[data-theme="rose"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="emerald"] { --g1: #059669; --g2: #0891b2; --g3: #84cc16; }
+.theme-opt[data-theme="emerald"] .theme-opt-preview { background: linear-gradient(135deg, #059669, #0891b2, #84cc16); }
+.theme-opt[data-theme="emerald"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="ember"] { --g1: #ea580c; --g2: #dc2626; --g3: #eab308; }
+.theme-opt[data-theme="ember"] .theme-opt-preview { background: linear-gradient(135deg, #ea580c, #dc2626, #eab308); }
+.theme-opt[data-theme="ember"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="amoled"] { --g1: #0ea5e9; --g2: #7c3aed; --g3: #db2777; }
+.theme-opt[data-theme="amoled"] .theme-opt-preview { background: linear-gradient(135deg, #0ea5e9, #7c3aed, #db2777); }
+.theme-opt[data-theme="amoled"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="ocean"] { --g1: #0284c7; --g2: #0d9488; --g3: #4f46e5; }
+.theme-opt[data-theme="ocean"] .theme-opt-preview { background: linear-gradient(135deg, #0284c7, #0d9488, #4f46e5); }
+.theme-opt[data-theme="ocean"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="crimson"] { --g1: #dc2626; --g2: #be185d; --g3: #f97316; }
+.theme-opt[data-theme="crimson"] .theme-opt-preview { background: linear-gradient(135deg, #dc2626, #be185d, #f97316); }
+.theme-opt[data-theme="crimson"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="gold"] { --g1: #b7860b; --g2: #ea580c; --g3: #ca8a04; }
+.theme-opt[data-theme="gold"] .theme-opt-preview { background: linear-gradient(135deg, #b7860b, #ea580c, #ca8a04); }
+.theme-opt[data-theme="gold"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="lavender"] { --g1: #8b5cf6; --g2: #ec4899; --g3: #3b82f6; }
+.theme-opt[data-theme="lavender"] .theme-opt-preview { background: linear-gradient(135deg, #8b5cf6, #ec4899, #3b82f6); }
+.theme-opt[data-theme="lavender"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="mint"] { --g1: #0d9488; --g2: #22c55e; --g3: #0284c7; }
+.theme-opt[data-theme="mint"] .theme-opt-preview { background: linear-gradient(135deg, #0d9488, #22c55e, #0284c7); }
+.theme-opt[data-theme="mint"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="sunset"] { --g1: #ea580c; --g2: #db2777; --g3: #7c3aed; }
+.theme-opt[data-theme="sunset"] .theme-opt-preview { background: linear-gradient(135deg, #ea580c, #db2777, #7c3aed); }
+.theme-opt[data-theme="sunset"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="sakura"] { --g1: #db2777; --g2: #f472b6; --g3: #8b5cf6; }
+.theme-opt[data-theme="sakura"] .theme-opt-preview { background: linear-gradient(135deg, #db2777, #f472b6, #8b5cf6); }
+.theme-opt[data-theme="sakura"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="cyber"] { --g1: #c026d3; --g2: #2563eb; --g3: #06b6d4; }
+.theme-opt[data-theme="cyber"] .theme-opt-preview { background: linear-gradient(135deg, #c026d3, #2563eb, #06b6d4); }
+.theme-opt[data-theme="cyber"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="coffee"] { --g1: #a9713f; --g2: #9a3412; --g3: #ca8a04; }
+.theme-opt[data-theme="coffee"] .theme-opt-preview { background: linear-gradient(135deg, #a9713f, #9a3412, #ca8a04); }
+.theme-opt[data-theme="coffee"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="slate"] { --g1: #475569; --g2: #2563eb; --g3: #0d9488; }
+.theme-opt[data-theme="slate"] .theme-opt-preview { background: linear-gradient(135deg, #475569, #2563eb, #0d9488); }
+.theme-opt[data-theme="slate"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="aurora"] { --g1: #059669; --g2: #2563eb; --g3: #9333ea; }
+.theme-opt[data-theme="aurora"] .theme-opt-preview { background: linear-gradient(135deg, #059669, #2563eb, #9333ea); }
+.theme-opt[data-theme="aurora"] .theme-opt-preview i { visibility: hidden; }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) body { background-image: linear-gradient(135deg, color-mix(in srgb, var(--g1) 28%, var(--bg)), var(--bg) 45%, color-mix(in srgb, var(--g3) 24%, var(--bg))); background-attachment: fixed; }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) .topbar { background-image: linear-gradient(90deg, color-mix(in srgb, var(--g1) 30%, transparent), color-mix(in srgb, var(--g2) 22%, transparent), color-mix(in srgb, var(--g3) 30%, transparent)); }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) .sidebar { background-image: linear-gradient(180deg, color-mix(in srgb, var(--g1) 22%, transparent), transparent 50%, color-mix(in srgb, var(--g2) 18%, transparent)); }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) .chat-panel { background-image: radial-gradient(at 100% 0%, color-mix(in srgb, var(--g2) 22%, transparent), transparent 55%), radial-gradient(at 0% 100%, color-mix(in srgb, var(--g3) 20%, transparent), transparent 55%), radial-gradient(at 50% 50%, color-mix(in srgb, var(--g1) 9%, transparent), transparent 70%); }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) :is(.app-dialog-submit, .sa-tab.active, .sa-cat.active, .pf-add-btn, .ach-summary-pill, .theme-buy, .shop-progress i, .ach-progress-bar span) { background-image: linear-gradient(135deg, var(--g1), var(--g2), var(--g3)); }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) .message-row.mine .message-author strong:not([style]) { background: linear-gradient(90deg, color-mix(in srgb, var(--g1) 45%, #fff), color-mix(in srgb, var(--g3) 45%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root:is([data-theme="graphite"], [data-theme="amethyst"], [data-theme="rose"], [data-theme="emerald"], [data-theme="ember"], [data-theme="amoled"], [data-theme="ocean"], [data-theme="crimson"], [data-theme="gold"], [data-theme="lavender"], [data-theme="mint"], [data-theme="sunset"], [data-theme="sakura"], [data-theme="cyber"], [data-theme="coffee"], [data-theme="slate"], [data-theme="aurora"]) :is(#messages, #groupMessages) { background: radial-gradient(at 100% 0%, color-mix(in srgb, var(--g2) 26%, transparent), transparent 60%), radial-gradient(at 0% 100%, color-mix(in srgb, var(--g3) 22%, transparent), transparent 60%), radial-gradient(at 50% 55%, color-mix(in srgb, var(--g1) 12%, transparent), transparent 70%); }
