@@ -1389,6 +1389,7 @@ function renderMessageNode(m) {
   const isMine = m.senderId === me.id;
   const row = document.createElement("div");
   row.className = "message-row" + (isMine ? " mine" : "");
+  row._msg = m;
   row.setAttribute("data-msg-id", m.id);
   row.dataset.senderId = m.senderId;
   row.dataset.createdAt = m.createdAt;
@@ -2047,6 +2048,39 @@ $("ctxDeleteBtn").onclick = async () => {
   }
 };
 
+// ===== اختصارات الكمبيوتر =====
+// سهم للأعلى والمربع فارغ: تعديل آخر رسالة نصية أرسلتها في المحادثة المفتوحة
+["messageInput", "groupMessageInput"].forEach(id => $(id).addEventListener("keydown", e => {
+  if (e.key !== "ArrowUp" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  if (isTouchDevice() || e.currentTarget.value.trim()) return;
+  const isGroup = id === "groupMessageInput";
+  const rows = [...$(isGroup ? "groupMessages" : "messages").querySelectorAll(".message-row.mine")];
+  const row = rows.reverse().find(r => r._msg?.body);
+  if (!row) return;
+  e.preventDefault();
+  activeContextMenuMsg = row._msg;
+  activeContextMenuIsGroup = isGroup;
+  $("ctxEditBtn").click();
+  $("editInput").focus();
+}));
+$("editInput").addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  $("editModal").classList.add("hidden");
+  activeComposerInput().focus();
+});
+
+// Ctrl + كليك يمين على رسالتي: حذف فوري بدون تأكيد
+["messages", "groupMessages"].forEach(id => $(id).addEventListener("contextmenu", async e => {
+  if (!e.ctrlKey || e.button !== 2 || isTouchDevice()) return; // button 2 يمنع حذفاً بالخطأ عبر Ctrl+كليك في ماك
+  const row = e.target.closest(".message-row.mine");
+  if (!row?._msg) return;
+  e.preventDefault();
+  e.stopPropagation();
+  try {
+    await api(id === "groupMessages" ? `/api/groups/${activeGroup.id}/messages/${row._msg.id}` : `/api/messages/${row._msg.id}`, { method: "DELETE" });
+  } catch (err) { alert(err.message); }
+}, true));
+
 $("closeEditModal").onclick = () => $("editModal").classList.add("hidden");
 $("editModal").onclick = e => { if (e.target === $("editModal")) $("editModal").classList.add("hidden"); };
 
@@ -2289,7 +2323,7 @@ function appendGroupMessage(m,scroll=true){
  if(!activeGroup||Number(m.groupId)!==Number(activeGroup.id))return;
  if($(`groupMessages`).querySelector(`[data-msg-id="${m.id}"]`))return;
  const mine=Number(m.senderId)===Number(me.id), row=document.createElement('div');
- row.className='message-row group-message-row'+(mine?' mine':'');row.dataset.msgId=m.id;row.dataset.senderId=m.senderId;row.dataset.createdAt=m.createdAt;
+ row.className='message-row group-message-row'+(mine?' mine':'');row.dataset.msgId=m.id;row.dataset.senderId=m.senderId;row._msg=m;row.dataset.createdAt=m.createdAt;
  const avatarWrap=document.createElement('div');avatarWrap.className='avatar-container';
  const avatar=document.createElement('div');avatar.className='avatar message-avatar';
  const sender=activeGroup.members.find(x=>Number(x.id)===Number(m.senderId))||{id:m.senderId,displayName:m.displayName,username:m.username,avatarUrl:m.avatarUrl,avatarDecoration:m.avatarDecoration};
