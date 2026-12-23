@@ -101,6 +101,8 @@
   .message-row .message { font-size: 15px; line-height: 1.7; border-radius: 18px; padding: 9px 13px; }
   .message-row .message > p { font-size: 15px; line-height: 1.7; }
   .message-row img, .message-row video { max-width: 100%; height: auto; border-radius: 14px; }
+  /* الإيموجي والملصقات تبقى بشكلها الأصلي كما على الكمبيوتر (بدون قصّ دائري) */
+  .message-row img.group-inline-emoji, .message-row img.reaction-emoji, .message-row .message-sticker img { border-radius: 0; }
   .message-reactions { gap: 5px; }
   .message-reactions button, .message-reactions .reaction { min-height: 30px; padding: 3px 10px; border-radius: 999px; font-size: 13px; }
 
