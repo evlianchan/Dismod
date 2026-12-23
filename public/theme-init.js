@@ -20,7 +20,9 @@
     cyber: { dark: true, color: "#0a0a18" },
     coffee: { dark: true, color: "#17110e" },
     slate: { dark: true, color: "#0f141b" },
-    aurora: { dark: true, color: "#0a1220" }
+    aurora: { dark: true, color: "#0a1220" },
+    winter: { dark: true, color: "#0a1626" },
+    anime: { dark: true, color: "#140f2e" }
   };
   // الثيمات القديمة: dark → midnight، وبقية الثيمات الفاتحة الملونة تصبح light
   var LEGACY = { dark: "midnight", blue: "light", purple: "light", pink: "light", green: "light", orange: "light" };
