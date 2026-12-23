@@ -16,6 +16,27 @@
   document.body.append(canvas);
   const ctx = canvas.getContext("2d");
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // طبقة داخل منطقة الرسائل تكون خلف النصوص والصور والفيديو
+  const under = document.createElement("canvas"), uctx = under.getContext("2d");
+  under.setAttribute("aria-hidden", "true");
+  under.style.cssText = "position:sticky;top:0;display:block;flex:none;align-self:flex-start;max-width:none;pointer-events:none;z-index:-1";
+  function behindMessages() {
+    const box = ["messages", "groupMessages"].map(id => document.getElementById(id)).find(el => el && el.clientWidth && el.getClientRects().length);
+    if (!box) { under.remove(); return; }
+    if (box.firstChild !== under) { box.style.isolation = "isolate"; box.prepend(under); }
+    const cs = getComputedStyle(box), bw = box.clientWidth, bh = box.clientHeight, k = canvas.width / w;
+    if (under.width !== Math.round(bw * k) || under.height !== Math.round(bh * k)) {
+      under.width = Math.round(bw * k); under.height = Math.round(bh * k);
+    }
+    // لا تأخذ الطبقة أي مساحة من الرسائل
+    under.style.top = `-${cs.paddingTop}`;
+    under.style.width = bw + "px"; under.style.height = bh + "px";
+    under.style.margin = `-${cs.paddingTop} 0 -${bh - parseFloat(cs.paddingTop) + (parseFloat(cs.rowGap) || 0)}px -${cs.paddingLeft}`;
+    const r = under.getBoundingClientRect(), outer = box.getBoundingClientRect();
+    uctx.clearRect(0, 0, under.width, under.height);
+    uctx.drawImage(canvas, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, under.width, under.height);
+    ctx.clearRect(outer.left, outer.top, outer.width, outer.height); // نمسحها من الطبقة العلوية
+  }
   let fx = null, colors = [], items = [], w = 0, h = 0, frame = 0, last = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -83,6 +104,7 @@
       }
       ctx.globalAlpha = 1;
     }
+    behindMessages();
     frame = requestAnimationFrame(tick);
   }
   function restart() {
@@ -92,7 +114,7 @@
     w = window.innerWidth; h = window.innerHeight;
     canvas.width = w * ratio; canvas.height = h * ratio; ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     canvas.hidden = !fx || still.matches;
-    if (canvas.hidden) return;
+    if (canvas.hidden) { under.remove(); return; }
     const css = getComputedStyle(document.documentElement);
     colors = ["--g1", "--g2", "--g3"].map(v => css.getPropertyValue(v).trim() || "#ffffff");
     // عدد أقل على الشاشات الصغيرة لتوفير البطارية
