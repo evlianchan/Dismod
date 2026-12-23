@@ -1208,8 +1208,15 @@ function intField(v, min, max) { const n = parseInt(v, 10); return Number.isInte
 const FREE_THEMES = ["discord", "light", "midnight"];
 const THEME_PRICES = { graphite: 3500, amethyst: 3500, rose: 3500, emerald: 3500, ember: 3500, amoled: 3500,
   ocean: 3500, crimson: 3500, gold: 3500, lavender: 3500, mint: 3500, sunset: 3500, sakura: 3500, cyber: 3500, coffee: 3500, slate: 3500, aurora: 3500, winter: 3500, anime: 3500,
-  cyberneon: 3500, midcrimson: 3500, deepocean: 3500, solarflare: 3500, amethystvoid: 3500, frozenaurora: 3500, steampunk: 3500, arcade: 3500, sakuradusk: 3500, sandstorm: 3500 };
+  cyberneon: 3500, deepocean: 3500, solarflare: 3500, amethystvoid: 3500, frozenaurora: 3500, steampunk: 3500, sakuradusk: 3500, sandstorm: 3500 };
 db.exec("CREATE TABLE IF NOT EXISTS theme_purchases (user_id INTEGER NOT NULL, theme TEXT NOT NULL, price INTEGER NOT NULL DEFAULT 0, purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, theme))");
+// ثيمات أُزيلت: نعيد العملات لمن اشتراها (مرة واحدة لأن السجل يُحذف)
+db.transaction(() => {
+  for (const p of db.prepare("SELECT user_id, theme, price FROM theme_purchases WHERE theme IN ('arcade','midcrimson')").all()) {
+    db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(p.price, p.user_id);
+    db.prepare("DELETE FROM theme_purchases WHERE user_id = ? AND theme = ?").run(p.user_id, p.theme);
+  }
+})();
 function themePayload(userId) {
   const owned = isSiteAdmin({ id: userId }) ? Object.keys(THEME_PRICES)
     : db.prepare("SELECT theme FROM theme_purchases WHERE user_id = ?").all(userId).map(r => r.theme);
