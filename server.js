@@ -1308,6 +1308,19 @@ app.post("/api/translate", auth, async (req, res) => {
   }
 });
 
+// ----- إطارات البروفايل -----
+const PROFILE_FRAMES = ["", "royal", "sakura", "neon", "hearts", "galaxy"];
+try { db.exec("ALTER TABLE users ADD COLUMN profile_frame TEXT DEFAULT NULL;"); } catch (e) {}
+app.get("/api/profile-frame/:userId", auth, (req, res) => {
+  res.json({ frame: db.prepare("SELECT profile_frame AS frame FROM users WHERE id = ?").get(Number(req.params.userId))?.frame || "" });
+});
+app.post("/api/profile-frame", auth, (req, res) => {
+  const frame = String(req.body?.frame ?? "");
+  if (!PROFILE_FRAMES.includes(frame)) return res.status(400).json({ error: "إطار غير معروف." });
+  db.prepare("UPDATE users SET profile_frame = ? WHERE id = ?").run(frame || null, req.user.id);
+  res.json({ ok: true, frame });
+});
+
 app.get("/api/themes", auth, (req, res) => res.json(themePayload(req.user.id)));
 app.post("/api/themes/:theme/buy", auth, (req, res) => {
   const theme = req.params.theme;
