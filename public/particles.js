@@ -48,6 +48,23 @@
   let fx = null, colors = [], items = [], w = 0, h = 0, frame = 0, last = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
 
+  // زر إخفاء الجزيئات في قائمة الثيمات (الاختيار يُحفظ على الجهاز)
+  const toggle = document.getElementById("themeFxToggle");
+  let off = false;
+  try { off = localStorage.getItem("dismod_particles_off") === "1"; } catch (e) {}
+  function syncToggle() {
+    if (!toggle) return;
+    toggle.textContent = off ? "Show particles" : "Hide particles";
+    toggle.setAttribute("aria-pressed", String(off));
+  }
+  toggle?.addEventListener("click", () => {
+    off = !off;
+    try { localStorage.setItem("dismod_particles_off", off ? "1" : "0"); } catch (e) {}
+    syncToggle();
+    restart();
+  });
+  syncToggle();
+
   function make() {
     const [, dir, speed, size] = fx;
     const p = { x: rnd(0, w), y: rnd(0, h), s: size * rnd(.6, 1.4), a: rnd(0, 6.28), spin: rnd(-1, 1), c: colors[Math.floor(rnd(0, colors.length))],
@@ -121,7 +138,7 @@
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     w = window.innerWidth; h = window.innerHeight;
     canvas.width = w * ratio; canvas.height = h * ratio; ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    canvas.hidden = !fx || still.matches;
+    canvas.hidden = !fx || still.matches || off;
     if (canvas.hidden) { under.remove(); return; }
     const css = getComputedStyle(document.documentElement);
     colors = ["--g1", "--g2", "--g3"].map(v => css.getPropertyValue(v).trim() || "#ffffff");
