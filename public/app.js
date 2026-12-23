@@ -2024,7 +2024,7 @@ $("editForm").onsubmit = async e => {
     await api($("editModal").dataset.groupId ? `/api/groups/${$("editModal").dataset.groupId}/messages/${editingMessageId}` : "/api/messages/" + editingMessageId, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: newBody })
+      body: JSON.stringify({ body: applyHeartShortcut(newBody) })
     });
     $("editModal").classList.add("hidden");
     editingMessageId = null;
@@ -2083,6 +2083,19 @@ function moveSharedPickersToGroup(inGroup) {
   updateGroupEmojiTab();
 }
 function activeComposerInput() { return activeGroup ? $('groupMessageInput') : $('messageInput'); }
+// يحوّل <3 إلى إيموجي gemheartred (من إيموجيات الموقع أو المجموعات). إن لم يوجد يبقى النص كما هو.
+function applyHeartShortcut(text) {
+  if (!text.includes("<3")) return text;
+  const match = e => String(e.name || "").toLowerCase() === "gemheartred";
+  let token = "";
+  const site = (siteAssets.emojis || []).find(e => match(e) && e.url);
+  if (site) token = `<:${site.name}:${site.url}>`;
+  else for (const { group, emojis } of groupEmojiSources()) {
+    const found = emojis.find(match);
+    if (found) { token = groupEmojiToken(found, group); break; }
+  }
+  return token ? text.replace(/<3(?!\d)/g, () => token) : text;
+}
 function groupEmojiToken(e, group = activeGroup) { return `<:${e.name}:/api/groups/${group.id}/emojis/${e.id}>`; }
 // Emoji sources for pickers and reactions: every group the user belongs to, the open group first.
 function groupEmojiSources() {
@@ -2373,7 +2386,7 @@ function renderGroupComposerPreviews(){
 $('groupAttachBtn').onclick=()=>$('groupImageInput').click();
 $('groupImageInput').onchange=e=>{const files=Array.from(e.target.files||[]),allowed=files.slice(0,10-pendingGroupFiles.length);if(files.length>allowed.length)alert('يمكنك إرسال 10 صور أو فيديوهات كحد أقصى.');pendingGroupFiles.push(...allowed);renderGroupComposerPreviews();e.target.value='';};
 $('cancelGroupReply').onclick=()=>{groupReplyingTo=null;$('groupReplyPreview').classList.add('hidden');};
-$('groupMessageForm').onsubmit=async e=>{e.preventDefault();if(!activeGroup)return;const input=$('groupMessageInput'),body=input.value.trim();if(!body&&!pendingGroupFiles.length)return;if(!sendAllowed())return;const fd=new FormData();fd.append('body',body);pendingGroupFiles.forEach(f=>fd.append('images',f));if(groupReplyingTo)fd.append('replyToId',groupReplyingTo.id);try{await api(`/api/groups/${activeGroup.id}/messages`,{method:'POST',body:fd});input.value='';groupReplyingTo=null;$('groupReplyPreview').classList.add('hidden');clearGroupComposer();}catch(err){alert(err.message);}};
+$('groupMessageForm').onsubmit=async e=>{e.preventDefault();if(!activeGroup)return;const input=$('groupMessageInput'),body=input.value.trim();if(!body&&!pendingGroupFiles.length)return;if(!sendAllowed())return;const fd=new FormData();fd.append('body',applyHeartShortcut(body));pendingGroupFiles.forEach(f=>fd.append('images',f));if(groupReplyingTo)fd.append('replyToId',groupReplyingTo.id);try{await api(`/api/groups/${activeGroup.id}/messages`,{method:'POST',body:fd});input.value='';groupReplyingTo=null;$('groupReplyPreview').classList.add('hidden');clearGroupComposer();}catch(err){alert(err.message);}};
 $('groupMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!isTouchDevice()){e.preventDefault();$('groupMessageForm').requestSubmit();}});
 
 function stopMyTyping() {
@@ -2406,7 +2419,7 @@ $("messageForm").onsubmit = async e => {
   if (!sendAllowed()) return;
 
   const fd = new FormData();
-  fd.append("body", body);
+  fd.append("body", applyHeartShortcut(body));
   
   pendingComposerFiles.forEach(file => {
     fd.append("images", file);
