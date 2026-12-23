@@ -1311,6 +1311,11 @@ app.post("/api/translate", auth, async (req, res) => {
 // ----- إطارات البروفايل -----
 const PROFILE_FRAMES = ["", "royal", "sakura", "neon", "hearts", "galaxy", "fox", "octopus", "phoenix", "wisteria", "ice"];
 try { db.exec("ALTER TABLE users ADD COLUMN profile_frame TEXT DEFAULT NULL;"); } catch (e) {}
+// كل الإطارات دفعة واحدة، حتى يظهر الإطار فوراً عند فتح البروفايل
+app.get("/api/profile-frames", auth, (req, res) => {
+  const rows = db.prepare("SELECT id, profile_frame AS frame FROM users WHERE profile_frame IS NOT NULL").all();
+  res.json({ frames: Object.fromEntries(rows.map(r => [r.id, r.frame])) });
+});
 app.get("/api/profile-frame/:userId", auth, (req, res) => {
   res.json({ frame: db.prepare("SELECT profile_frame AS frame FROM users WHERE id = ?").get(Number(req.params.userId))?.frame || "" });
 });
@@ -1318,6 +1323,7 @@ app.post("/api/profile-frame", auth, (req, res) => {
   const frame = String(req.body?.frame ?? "");
   if (!PROFILE_FRAMES.includes(frame)) return res.status(400).json({ error: "إطار غير معروف." });
   db.prepare("UPDATE users SET profile_frame = ? WHERE id = ?").run(frame || null, req.user.id);
+  io.emit("profile-frame", { userId: req.user.id, frame });
   res.json({ ok: true, frame });
 });
 
