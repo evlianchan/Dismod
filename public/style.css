@@ -4110,3 +4110,6 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .theme-opt[data-theme="sandstorm"] .theme-opt-preview { background: linear-gradient(135deg, #b45309, #92702f, #d6a45c); }
 .theme-opt[data-theme="sandstorm"] .theme-opt-preview i { visibility: hidden; }
 :root[data-theme="sandstorm"] :is(#messages, #groupMessages, #emptyChat) { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%20360Q180%20290%20380%20370T800%20330V500H0Z%27%20fill%3D%27%23b08a4a%27%20opacity%3D%270.35%27/%3E%3Cpath%20d%3D%27M0%20430Q220%20360%20470%20430T800%20400V500H0Z%27%20fill%3D%27%23c9a15f%27%20opacity%3D%270.4%27/%3E%3Cpath%20d%3D%27M0%20480Q300%20420%20800%20470V500H0Z%27%20fill%3D%27%23e0bd7d%27%20opacity%3D%270.35%27/%3E%3C/svg%3E") center / 100% 100% no-repeat, radial-gradient(at 50% 40%, color-mix(in srgb, #b45309 34%, #2e2210), #2e2210 85%); }
+
+.theme-fx-toggle { width: 100%; margin-bottom: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.theme-fx-toggle[aria-pressed="true"] { opacity: .7; }
