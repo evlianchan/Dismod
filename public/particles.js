@@ -7,7 +7,8 @@
     ocean: ["bubble", -1, 30, 7, 32],    crimson: ["heart", -1, 26, 6, 26],    gold: ["sparkle", 0, 8, 6, 36],
     lavender: ["orb", 0, 12, 16, 18],    mint: ["hex", -1, 16, 8, 24],         sunset: ["firefly", 0, 22, 2.5, 38],
     sakura: ["blossom", 1, 30, 7, 26],   cyber: ["streak", 1, 130, 2, 40],     coffee: ["steam", -1, 18, 18, 20],
-    slate: ["snow", 1, 26, 2.8, 70],     aurora: ["comet", 1, 90, 2, 14]
+    slate: ["snow", 1, 26, 2.8, 70],     aurora: ["comet", 1, 90, 2, 14],
+    winter: ["flake", 1, 30, 7, 46],       anime: ["anime", 0, 14, 7, 44]
   };
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -23,6 +24,7 @@
     const p = { x: rnd(0, w), y: rnd(0, h), s: size * rnd(.6, 1.4), a: rnd(0, 6.28), spin: rnd(-1, 1), c: colors[Math.floor(rnd(0, colors.length))],
       vx: dir ? rnd(-.25, .25) * speed : rnd(-1, 1) * speed, vy: dir ? dir * speed * rnd(.6, 1.4) : rnd(-1, 1) * speed };
     if (fx[0] === "comet") p.vx = -p.vy; // الشهب مائلة
+    p.shape = Math.random();
     return p;
   }
   function path(points) { ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
@@ -45,6 +47,16 @@
     else if (kind === "leaf") { ctx.rotate(p.a); ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(s, 0, 0, s); ctx.quadraticCurveTo(-s, 0, 0, -s); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(0, s * 1.3); ctx.stroke(); }
     else if (kind === "blossom") { ctx.rotate(p.a); for (let i = 0; i < 5; i++) { ctx.rotate(1.2566); ctx.beginPath(); ctx.ellipse(0, -s * .55, s * .34, s * .55, 0, 0, 6.2832); ctx.fill(); } ctx.fillStyle = "#fde68a"; circle(0, 0, s * .2); ctx.fill(); }
     else if (kind === "heart") { ctx.beginPath(); ctx.moveTo(0, s * .8); ctx.bezierCurveTo(-s * 1.5, -s * .2, -s * .6, -s * 1.2, 0, -s * .4); ctx.bezierCurveTo(s * .6, -s * 1.2, s * 1.5, -s * .2, 0, s * .8); ctx.fill(); }
+    else if (kind === "flake") { // ندفة ثلج بستة أذرع
+      ctx.rotate(p.a); ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 1.1; ctx.globalAlpha = .7; ctx.beginPath();
+      for (let i = 0; i < 6; i++) { ctx.rotate(1.0472); ctx.moveTo(0, 0); ctx.lineTo(0, -s); ctx.moveTo(-s * .28, -s * .85); ctx.lineTo(0, -s * .55); ctx.lineTo(s * .28, -s * .85); }
+      ctx.stroke(); }
+    else if (kind === "anime") { // لمعات وقلوب ونجوم على طريقة الأنمي
+      ctx.globalAlpha = .2 + .7 * pulse; ctx.shadowColor = p.c; ctx.shadowBlur = 8;
+      if (p.shape < .55) { const k = s * .16; path([[0, -s * 1.3], [k, -k], [s * .8, 0], [k, k], [0, s * 1.3], [-k, k], [-s * .8, 0], [-k, -k]]); }
+      else if (p.shape < .8) { ctx.beginPath(); ctx.moveTo(0, s * .6); ctx.bezierCurveTo(-s, -s * .1, -s * .4, -s * .9, 0, -s * .3); ctx.bezierCurveTo(s * .4, -s * .9, s, -s * .1, 0, s * .6); }
+      else path([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const r = i % 2 ? s * .35 : s * .75; return [r * Math.sin(i * .6283), -r * Math.cos(i * .6283)]; }));
+      ctx.fill(); }
     else { // streak و comet: خط يتلاشى خلف الجزيء
       const tail = kind === "comet" ? 1.1 : .2;
       const x = -p.vx * tail, y = -p.vy * tail, g = ctx.createLinearGradient(0, 0, x, y);
