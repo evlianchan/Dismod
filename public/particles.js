@@ -10,13 +10,11 @@
     slate: ["snow", 1, 26, 2.8, 70],     aurora: ["comet", 1, 90, 2, 14],
     winter: ["flake", 1, 30, 7, 46],       anime: ["anime", 0, 14, 7, 44],
     cyberneon: ["streak", 1, 90, 2, 22],
-    midcrimson: ["ember", -1, 14, 1.8, 26],
     deepocean: ["bubble", -1, 22, 6, 30],
-    solarflare: ["comet", 1, 60, 2, 16],
+    solarflare: ["ember", -1, 26, 2.5, 34],
     amethystvoid: ["diamond", 0, 8, 7, 24],
     frozenaurora: ["snow", 1, 18, 2, 55],
     steampunk: ["steam", -1, 14, 18, 14],
-    arcade: ["sparkle", 0, 6, 6, 22],
     sakuradusk: ["petal", 1, 24, 7, 28],
     sandstorm: ["ember", 0, 40, 1.4, 70]
   };
