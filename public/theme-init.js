@@ -24,13 +24,11 @@
     winter: { dark: true, color: "#0a1626" },
     anime: { dark: true, color: "#140f2e" },
     cyberneon: { dark: true, color: "#120a26" },
-    midcrimson: { dark: true, color: "#17070a" },
     deepocean: { dark: true, color: "#04202e" },
     solarflare: { dark: true, color: "#2a1006" },
     amethystvoid: { dark: true, color: "#150a2b" },
     frozenaurora: { dark: true, color: "#0d2b36" },
     steampunk: { dark: true, color: "#241708" },
-    arcade: { dark: true, color: "#1b0b3a" },
     sakuradusk: { dark: true, color: "#2b1422" },
     sandstorm: { dark: true, color: "#2e2210" }
   };
