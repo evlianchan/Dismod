@@ -85,6 +85,7 @@
     // على الشاشات العريضة تظهر البطاقة بجانب مكان الضغط بدل منتصف الشاشة
     "#friendProfileModal.pf-popout{display:block;background:transparent;backdrop-filter:none;padding:0}" +
     "#friendProfileModal.pf-popout .pf-scroll{flex:1}" +
+    "#friendProfileModal.pf-popout .friend-profile-banner{height:auto;min-height:0;aspect-ratio:3/1;flex-shrink:0}" +
     "#friendProfileModal.pf-popout .pf-card{position:fixed;margin:0;width:260px;box-shadow:0 12px 40px #0009}" +
     ".pf-card[data-frame] .pf-close{left:38px;top:18px}.pf-card[data-frame] .pf-scroll{scrollbar-width:none}.pf-card[data-frame] .pf-scroll::-webkit-scrollbar{display:none}" +
     ".theme-preview[data-frame]{padding:24px;min-height:84px;border-radius:26px}" +
