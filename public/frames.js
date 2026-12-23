@@ -87,19 +87,52 @@
       el.append(layer);
     }
   }
-  let shownId = 0;
+  // نحمّل رسومات الإطارات مسبقاً حتى لا تتأخر عند أول ظهور
+  const preloaded = Object.keys(ART).flatMap(id => ["top", "bottom"].map(part => Object.assign(new Image(), { src: `/frames/${id}-${part}.svg?v=1` })));
+
+  // إطارات كل المستخدمين محفوظة في الذاكرة، وتتحدث مباشرة عبر السوكت
+  const frames = new Map();
+  let loaded = false, shownId = 0, bound = null;
+  async function loadAll() {
+    try {
+      const r = await api("/api/profile-frames");
+      frames.clear();
+      for (const [id, frame] of Object.entries(r.frames)) frames.set(Number(id), frame);
+      loaded = true;
+      if (shownId) setFrame(card(), frames.get(shownId) || "");
+    } catch (e) { console.error(e); }
+  }
+  function onChange({ userId, frame }) {
+    frames.set(Number(userId), frame);
+    if (shownId === Number(userId)) setFrame(card(), frame);
+  }
+  setInterval(() => {
+    if (!socket || socket === bound) return;
+    bound = socket;
+    loaded = false;
+    bound.on("connect", loadAll); // يعيد التحميل بعد كل إعادة اتصال
+    bound.on("profile-frame", onChange);
+    loadAll();
+  }, 200);
+
+  async function frameOf(userId) {
+    if (loaded) return frames.get(userId) || "";
+    const r = await api("/api/profile-frame/" + userId);
+    return r.frame;
+  }
   async function show(userId) {
     shownId = userId;
+    if (loaded) return setFrame(card(), frames.get(userId) || ""); // فوري بدون انتظار
     setFrame(card(), "");
     try {
-      const r = await api("/api/profile-frame/" + Number(userId));
-      if (shownId === userId) setFrame(card(), r.frame);
+      const frame = await frameOf(userId);
+      if (shownId === userId) setFrame(card(), frame);
     } catch (e) { console.error(e); }
   }
   const open = window.openFriendProfile;
   window.openFriendProfile = function (friend) {
     const result = open.apply(this, arguments);
-    if (friend?.id) show(friend.id);
+    if (friend?.id) show(Number(friend.id));
     return result;
   };
 
@@ -115,6 +148,7 @@
     b.onclick = async () => {
       try {
         await api("/api/profile-frame", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ frame: id }) });
+        onChange({ userId: me.id, frame: id });
         mark(id);
         setFrame($("themePreview"), id);
       } catch (e) { miniToast(e.message, 2500); }
@@ -125,7 +159,7 @@
   const openEdit = window.openEditProfileModal;
   window.openEditProfileModal = function () {
     const result = openEdit.apply(this, arguments);
-    api("/api/profile-frame/" + me.id).then(r => { mark(r.frame); setFrame($("themePreview"), r.frame); }).catch(console.error);
+    frameOf(me.id).then(frame => { mark(frame); setFrame($("themePreview"), frame); }).catch(console.error);
     return result;
   };
 })();
