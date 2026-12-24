@@ -307,3 +307,56 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 .topbar .icon-btn .ic { width: 24px; height: 24px; }
 #emojiToggleBtn .ic { width: 24px; height: 24px; }
 #achievementsBtn, #themeToggle { display: grid; place-items: center; padding: 0; }
+
+/* ==========================================================================
+   الجوال فقط: البروفايل بملء الشاشة
+   ========================================================================== */
+.profile-menu-close { display: none; }
+@media (max-width: 768px) {
+  /* بطاقة البروفايل */
+  #friendProfileModal { display: block; padding: 0; }
+  #friendProfileModal.hidden { display: none; }
+  #friendProfileModal .pf-card, #friendProfileModal .pf-card[data-frame] {
+    position: relative; box-sizing: border-box; width: 100%; max-width: none; height: 100vh; height: 100dvh;
+    min-height: 0; max-height: none; margin: 0; padding: 0; overflow: hidden; border-radius: 26px;
+  }
+  #friendProfileModal .pf-card:not([data-frame]) { border-width: 2px; border-style: solid; }
+  #friendProfileModal .pf-scroll { flex: 1; border-radius: inherit; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  #friendProfileModal .friend-profile-banner { flex-shrink: 0; height: calc(170px + env(safe-area-inset-top, 0px)); }
+  #friendProfileModal .pf-card .pf-close { left: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); width: 40px; height: 40px; z-index: 6; }
+  #friendProfileModal .pf-card > .pf-frame::after { border-radius: 23px; }
+
+  /* الإطارات الكبيرة: الرسمة كاملة داخل الشاشة حتى لا تُقص */
+  #friendProfileModal .pf-card { --art-w: min(100vw, 480px); }
+  #friendProfileModal .pf-card[data-frame]:is([data-frame=bunny],[data-frame=ocean],[data-frame=tiger],[data-frame=snowtiger],[data-frame=fox],[data-frame=octopus],[data-frame=phoenix],[data-frame=wisteria],[data-frame=ice],[data-frame=angel],[data-frame=rose],[data-frame=cat],[data-frame=mushroom],[data-frame=moon],[data-frame=bolt],[data-frame=dragon],[data-frame=festival],[data-frame=manga],[data-frame=magic],[data-frame=whiterose]) {
+    & > .pf-frame::before, & > .pf-frame::after { left: 50%; width: var(--art-w); transform: translateX(-50%); }
+    & > .pf-frame::before { top: 0; }
+    & > .pf-frame::after { bottom: 0; }
+    & .friend-profile-banner { height: max(190px, calc(var(--art-w) * .5)); }
+    & .pf-close { top: calc(var(--art-w) * .39); }
+    & .pf-scroll { padding-bottom: calc(var(--art-w) * .3); }
+  }
+  #friendProfileModal .pf-card[data-frame=whiterose] > .pf-frame > i { left: 0; }
+  #friendProfileModal .pf-card[data-frame=whiterose] > .pf-frame > i + i { left: auto; right: 0; }
+
+  /* قائمة بروفايلي: القائمة الجانبية ترتفع فوق الشريط العلوي أثناء فتحها */
+  .sidebar:has(#profileMenuDropdown:not(.hidden)) { z-index: 100; transform: none !important; will-change: auto; transition: none; }
+  .workspace:has(#profileMenuDropdown:not(.hidden)) { z-index: 100; }
+  #userPanel #profileMenuDropdown {
+    position: fixed; inset: 0 !important; box-sizing: border-box; width: auto; max-width: none; height: 100dvh; max-height: 100dvh;
+    border-radius: 26px; border: 2px solid var(--accent-border); box-shadow: none; overflow-y: auto; z-index: 100;
+  }
+  #userPanel #profileMenuDropdown.has-profile-theme { border-color: var(--pt-line); }
+  #profileMenuDropdown .profile-menu-banner { min-height: 160px; flex-shrink: 0; }
+  #userPanel #profileMenuDropdown .profile-menu-close {
+    display: grid; place-items: center; position: absolute; z-index: 5; left: 14px; top: calc(14px + env(safe-area-inset-top, 0px));
+    width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; font-size: 24px;
+  }
+}
+@media (max-width: 768px) {
+  /* خلفية معتمة، وزر الإغلاق على اليمين حتى لا يغطي الصورة الشخصية */
+  #friendProfileModal .pf-card { background-color: var(--panel); }
+  #friendProfileModal .pf-card .pf-close, #friendProfileModal .pf-card[data-frame] .pf-close { left: auto; right: 14px; }
+}
+/* يلغي هامش 12px الخاص بالإطارات الكبيرة حتى لا ينقص الحد السفلي */
+@media (max-width: 768px) { #friendProfileModal { padding: 0 !important; } }
