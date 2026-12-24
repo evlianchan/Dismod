@@ -1,11 +1,16 @@
 const $ = id => document.getElementById(id);
 
 // A small, theme-aware dialog system used instead of browser-native prompt/confirm.
+// أيقونة النافذة: اسم كلاس من أيقوناتنا (ic:...) أو رمز نصي
+function setDialogIcon(el,icon){
+  if(String(icon).startsWith('ic:')){const i=document.createElement('i');i.className='ic '+icon.slice(3);el.replaceChildren(i);}
+  else el.textContent=icon;
+}
 function appDialog({title='تنبيه',description='',icon='✨',mode='form',fields=[],actions=[],confirmText='حسناً',danger=false,note='',initialValue=''}){
   return new Promise(resolve=>{
     const root=$('appDialog'), body=$('appDialogBody'), footer=$('appDialogFooter');
     if(!root){resolve(null);return;}
-    $('appDialogTitle').textContent=title;$('appDialogDesc').textContent=description;$('appDialogIcon').textContent=icon;
+    $('appDialogTitle').textContent=title;$('appDialogDesc').textContent=description;setDialogIcon($('appDialogIcon'),icon);
     body.innerHTML='';footer.innerHTML='';root.classList.remove('hidden');root.setAttribute('aria-hidden','false');
     let settled=false;
     const finish=value=>{if(settled)return;settled=true;root.classList.add('hidden');root.setAttribute('aria-hidden','true');body.innerHTML='';footer.innerHTML='';document.removeEventListener('keydown',onKey);resolve(value);};
@@ -804,9 +809,9 @@ function renderSidebarList() {
   if (filterRow) {
     const totalReqs = incomingRequests.length + outgoingRequests.length;
     filterRow.innerHTML = `
-      <span class="filter ${activeTab === 'friends' ? 'active' : ''}" id="filterFriendsTab">Friends (${friends.length})</span>
-      <span class="filter ${activeTab === 'requests' ? 'active' : ''}" id="filterRequestsTab">Requests (${totalReqs})</span>
-      <span class="filter ${activeTab === 'groups' ? 'active' : ''}" id="filterGroupsTab">Groups (${chatGroups.length})</span>
+      <span class="filter ${activeTab === 'friends' ? 'active' : ''}" id="filterFriendsTab"><i class="ic ic-people" aria-hidden="true"></i><span>Friends</span><small class="nav-count">${friends.length}</small></span>
+      <span class="filter ${activeTab === 'requests' ? 'active' : ''}" id="filterRequestsTab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6 1.500 0 2.800.300 4 1M18 14v7M14.500 17.500h7"/></svg><span>Requests</span><small class="nav-count">${totalReqs}</small></span>
+      <span class="filter ${activeTab === 'groups' ? 'active' : ''}" id="filterGroupsTab"><i class="ic ic-people" aria-hidden="true"></i><span>Groups</span><small class="nav-count">${chatGroups.length}</small></span>
     `;
     $("filterFriendsTab").onclick = () => { activeTab = "friends"; renderSidebarList(); };
     $("filterRequestsTab").onclick = () => { activeTab = "requests"; renderSidebarList(); };
@@ -2308,7 +2313,7 @@ function plainEmojiText(text) { if (isStickerUrl(text)) return '[ملصق]'; ret
 function renderGroupAvatar(el, group) {
   if (!el || !group) return;
   if (group.avatarUrl) { el.style.backgroundImage = `url('${group.avatarUrl}')`; el.textContent = ''; }
-  else { el.style.backgroundImage = ''; el.textContent = '👥'; }
+  else { el.style.backgroundImage = ''; el.innerHTML = '<i class="ic ic-people" aria-hidden="true"></i>'; }
 }
 function renderGroupHeader(){
  if(!activeGroup)return;
@@ -2360,8 +2365,8 @@ async function showGroupCode(group){
  if(ok===null)return;
  try{await navigator.clipboard.writeText(group.inviteCode);}catch{await appDialog({title:'تعذر النسخ',description:`انسخ الكود يدوياً: ${group.inviteCode}`,icon:'⚠️',fields:[]});}
 }
-$('joinGroupBtn').onclick=async()=>{const query=await appDialog({title:'دخول قروب',description:'اكتب اسم القروب أو الكود المكون من 6 خانات.',icon:'🔑',fields:[{label:'اسم القروب أو الكود',placeholder:'مثال: Gamers أو A7K2Q9',required:true,maxLength:40}],confirmText:'دخول'});if(!query)return;try{const d=await api('/api/groups/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});await loadGroups();activeTab='groups';renderSidebarList();await selectGroup(d.group);}catch(e){await appDialog({title:'تعذر دخول القروب',description:e.message,icon:'⚠️',fields:[]});}};
-$('createGroupBtn').onclick=async()=>{const name=await appDialog({title:'إنشاء مجموعة جديدة',description:'اختر اسماً واضحاً ليظهر لجميع أعضاء المجموعة.',icon:'👥',fields:[{label:'اسم المجموعة',placeholder:'مثال: Gamers',required:true,maxLength:40}],confirmText:'إنشاء المجموعة'});if(!name)return;try{const d=await api('/api/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});await loadGroups();activeTab='groups';renderSidebarList();await selectGroup(d.group);await showGroupCode(d.group);}catch(e){await appDialog({title:'تعذر إنشاء المجموعة',description:e.message,icon:'⚠️',mode:'form',fields:[],confirmText:'حسناً'});}};
+$('joinGroupBtn').onclick=async()=>{const query=await appDialog({title:'دخول قروب',description:'اكتب اسم القروب أو الكود المكون من 6 خانات.',icon:'ic:ic-lock',fields:[{label:'اسم القروب أو الكود',placeholder:'مثال: Gamers أو A7K2Q9',required:true,maxLength:40}],confirmText:'دخول'});if(!query)return;try{const d=await api('/api/groups/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});await loadGroups();activeTab='groups';renderSidebarList();await selectGroup(d.group);}catch(e){await appDialog({title:'تعذر دخول القروب',description:e.message,icon:'⚠️',fields:[]});}};
+$('createGroupBtn').onclick=async()=>{const name=await appDialog({title:'إنشاء مجموعة جديدة',description:'اختر اسماً واضحاً ليظهر لجميع أعضاء المجموعة.',icon:'ic:ic-people',fields:[{label:'اسم المجموعة',placeholder:'مثال: Gamers',required:true,maxLength:40}],confirmText:'إنشاء المجموعة'});if(!name)return;try{const d=await api('/api/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});await loadGroups();activeTab='groups';renderSidebarList();await selectGroup(d.group);await showGroupCode(d.group);}catch(e){await appDialog({title:'تعذر إنشاء المجموعة',description:e.message,icon:'⚠️',mode:'form',fields:[],confirmText:'حسناً'});}};
 $('manageGroupBtn').onclick=async()=>{
  if(!activeGroup)return;
  const isOwner=Number(activeGroup.ownerId)===Number(me.id);
@@ -4474,7 +4479,7 @@ $("userSettingsBtn").onclick = () => { if (me) openEditProfileModal(); };
     ws.style.setProperty("--side-w", Math.min(480, Math.max(200, w)) + "px");
     ws.classList.add("resizable");
   };
-  try { const w = Number(localStorage.getItem("sideWidth")); if (w) apply(w); } catch (e) {}
+  try { const w = Number(localStorage.getItem("sideWidth2")); if (w) apply(w); } catch (e) {}
   handle.onpointerdown = e => {
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
@@ -4484,12 +4489,12 @@ $("userSettingsBtn").onclick = () => { if (me) openEditProfileModal(); };
     handle.onpointerup = handle.onpointercancel = () => {
       handle.onpointermove = null;
       handle.classList.remove("dragging");
-      try { localStorage.setItem("sideWidth", parseInt(ws.style.getPropertyValue("--side-w"), 10) || ""); } catch (er) {}
+      try { localStorage.setItem("sideWidth2", parseInt(ws.style.getPropertyValue("--side-w"), 10) || ""); } catch (er) {}
     };
   };
   handle.ondblclick = () => {
     ws.classList.remove("resizable");
-    try { localStorage.removeItem("sideWidth"); } catch (e) {}
+    try { localStorage.removeItem("sideWidth2"); } catch (e) {}
   };
 })();
 
