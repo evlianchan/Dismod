@@ -204,6 +204,13 @@ if (!db.prepare("SELECT 1 FROM site_meta WHERE key='seeded_tiger_decorations'").
     db.prepare("INSERT INTO site_meta(key,value) VALUES('seeded_tiger_decorations','1')").run();
   })();
 }
+// إطار أعماق البحر المتحرك: يُضاف مرة واحدة
+if (!db.prepare("SELECT 1 FROM site_meta WHERE key='seeded_ocean_decoration'").get()) {
+  db.transaction(() => {
+    db.prepare("INSERT OR IGNORE INTO site_decorations(deco_key,name,url) VALUES(?,?,?)").run("anim_ocean", "أعماق البحر", "/decorations/anim_ocean.webp");
+    db.prepare("INSERT INTO site_meta(key,value) VALUES('seeded_ocean_decoration','1')").run();
+  })();
+}
 // ===== مهلة الإرسال: رسالة واحدة كل 0.7 ثانية لكل مستخدم (خاص / مجموعات / GIF) =====
 const SEND_COOLDOWN_MS = 700;
 const lastSendAt = new Map(); // userId -> وقت آخر رسالة مقبولة
@@ -1318,7 +1325,7 @@ app.post("/api/translate", auth, async (req, res) => {
 });
 
 // ----- إطارات البروفايل -----
-const PROFILE_FRAMES = ["", "royal", "sakura", "neon", "hearts", "galaxy", "fox", "octopus", "phoenix", "wisteria", "ice", "angel", "rose", "cat", "mushroom", "moon", "tiger", "snowtiger"];
+const PROFILE_FRAMES = ["", "royal", "sakura", "neon", "hearts", "galaxy", "fox", "octopus", "phoenix", "wisteria", "ice", "angel", "rose", "cat", "mushroom", "moon", "tiger", "snowtiger", "ocean"];
 try { db.exec("ALTER TABLE users ADD COLUMN profile_frame TEXT DEFAULT NULL;"); } catch (e) {}
 // كل الإطارات دفعة واحدة، حتى يظهر الإطار فوراً عند فتح البروفايل
 app.get("/api/profile-frames", auth, (req, res) => {
