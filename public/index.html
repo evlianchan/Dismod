@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/redesign.css?v=21">
   <link rel="stylesheet" href="/cropper.css?v=20">
   <link rel="stylesheet" href="/calls.css?v=20">
-  <link rel="stylesheet" href="/discord.css?v=7">
+  <link rel="stylesheet" href="/discord.css?v=8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Amiri:wght@700&family=Lalezar&family=Aref+Ruqaa:wght@700&family=Reem+Kufi:wght@600&display=swap" rel="stylesheet">
@@ -46,7 +46,7 @@
     "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGZpYzVucnYxNTRqbWxmNDk1dHA5cGNxcmJtczZsc2N4NWhqdHc4YiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Tl45tTeIPOz4vj4qYw/giphy.gif"
   ];</script>
 <script src="/cropper.js" defer></script>
-<script src="/app.js?v=41" defer></script>
+<script src="/app.js?v=42" defer></script>
 <script src="/translate.js?v=2" defer></script>
 <script src="/particles.js?v=7" defer></script>
 <script src="/frames.js?v=16" defer></script>
@@ -114,19 +114,19 @@
             <h2>Messages & friends</h2>
             <p class="muted tiny">Manage friends and chats</p>
           </div>
-          <div class="side-actions">
-            <button class="icon-btn action-add" id="shopBtn" type="button" title="Shop" aria-label="Shop">🛍️</button>
-            <button class="icon-btn action-add" id="addFriendOpen" title="Send friend request">＋</button>
+        </div>
+        <nav class="side-nav">
+          <div class="filter-row">
+            <span class="filter active"><i class="ic ic-people" aria-hidden="true"></i><span>Friends</span></span><span class="filter" id="filterGroupsTab"><i class="ic ic-people" aria-hidden="true"></i><span>Groups</span></span>
           </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter active">Friends</span><span class="filter" id="filterGroupsTab">Groups</span>
-        </div>
+          <button id="shopBtn" class="nav-row" type="button"><span class="ic ic-emoji" aria-hidden="true">🛍️</span><span>Shop</span></button>
+          <button id="createGroupBtn" class="nav-row" type="button"><i class="ic ic-people" aria-hidden="true"></i><span>Create group</span></button>
+          <button id="joinGroupBtn" class="nav-row" type="button"><i class="ic ic-lock" aria-hidden="true"></i><span>Join group</span></button>
+        </nav>
+        <div class="dm-head"><span>Direct messages</span><button class="action-add" id="addFriendOpen" type="button" title="Send friend request" aria-label="Send friend request">＋</button></div>
         <div id="friendList" class="friend-list">
           <div class="empty-small">Add a friend to start chatting ✨</div>
         </div>
-        <button id="createGroupBtn" class="secondary-btn" style="width:100%;margin-top:10px">👥 Create group</button>
-        <button id="joinGroupBtn" class="secondary-btn" style="width:100%;margin-top:8px">🔑 Join group</button>
         <div class="sidebar-foot" id="userPanel">
 <div class="profile-dropdown-wrapper">
           <button class="user-profile-btn" id="openProfileMenuBtn" title="Your profile">
@@ -157,7 +157,7 @@
             <button id="menuLogoutBtn" class="danger-option">🚪 Log out</button>
           </div>
         </div>
-<button type="button" class="user-gear" id="userSettingsBtn" title="Profile settings" aria-label="Profile settings">⚙</button>
+<button type="button" class="user-gear" id="userSettingsBtn" title="Profile settings" aria-label="Profile settings"><img class="ic" src="/icons/wrench.png" alt="" draggable="false"></button>
 </div>
       </aside>
 
@@ -331,15 +331,15 @@
                   <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
               </button>
-              <div class="avatar avatar-md" id="groupChatAvatar">👥</div>
+              <div class="avatar avatar-md" id="groupChatAvatar"><i class="ic ic-people" aria-hidden="true"></i></div>
               <div class="chat-head-info"><b id="groupChatName">Group</b><p class="tiny muted" id="groupMemberCount"></p></div>
             </div>
             <div class="group-head-actions">
               <input type="file" id="groupAvatarFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden style="display:none !important;">
               <button type="button" class="group-head-btn translate-head-btn" title="الترجمة" aria-label="Translation"><span class="gh-ic">🌐</span></button>
-              <button id="groupMembersBtn" type="button" class="group-head-btn" title="Members" aria-expanded="false"><span class="gh-ic">👥</span><span class="gh-tx">Members</span></button>
+              <button id="groupMembersBtn" type="button" class="group-head-btn" title="Members" aria-expanded="false"><span class="gh-ic"><i class="ic ic-people" aria-hidden="true"></i></span><span class="gh-tx">Members</span></button>
               <button id="inviteGroupMemberBtn" type="button" class="group-head-btn hidden" title="Add member"><span class="gh-ic">＋</span><span class="gh-tx">Add member</span></button>
-              <button id="manageGroupBtn" type="button" class="group-head-btn" title="Group settings"><span class="gh-ic">⚙</span><span class="gh-tx">Group settings</span></button>
+              <button id="manageGroupBtn" type="button" class="group-head-btn" title="Group settings"><span class="gh-ic"><img class="ic" src="/icons/wrench.png" alt="" draggable="false"></span><span class="gh-tx">Group settings</span></button>
               <button id="uploadGroupEmojiBtn" type="button" tabindex="-1" aria-hidden="true" style="display:none !important">Upload emoji</button>
               <input id="groupEmojiFile" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" hidden style="display:none !important">
               <input id="groupStickerFile" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" hidden style="display:none !important">
