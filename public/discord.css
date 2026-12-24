@@ -235,3 +235,55 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 /* ===== شعار الموقع ===== */
 .auth-logo { display: block; width: 96px; height: 96px; margin: 0 auto 14px; }
 .topbar-logo { width: 30px; height: 30px; flex: none; margin-inline-end: 6px; user-select: none; }
+
+/* ==========================================================================
+   مقاسات وأزرار القائمة مثل تطبيق Discord
+   ========================================================================== */
+.ic { width: 24px; height: 24px; flex: none; display: inline-block; object-fit: contain; vertical-align: middle; }
+/* people.png أبيض: نستخدمه كقناع ليأخذ لون النص في كل الثيمات */
+.ic-people { background: currentColor; -webkit-mask: url(/icons/people.png) center / contain no-repeat; mask: url(/icons/people.png) center / contain no-repeat; }
+/* القفل ثابت، ويتحرك فقط عند مرور الماوس عليه أو على زر Join group */
+.ic-lock { background: url(/icons/lock-still.png) center / contain no-repeat; }
+.ic-lock:hover, #joinGroupBtn:hover .ic-lock { background-image: url(/icons/lock.gif); }
+.ic-emoji { font-style: normal; font-size: 19px; line-height: 24px; text-align: center; }
+.gh-ic .ic, .user-gear .ic { width: 20px; height: 20px; }
+
+#sidebarPanel .side-nav { flex: none; padding: 8px 8px 0; display: flex; flex-direction: column; gap: 2px; }
+#sidebarPanel .side-nav .filter-row { display: flex !important; flex-direction: column; flex-wrap: nowrap; gap: 2px; margin: 0; padding: 0; background: none; border-radius: 0; }
+#sidebarPanel .side-nav .filter, #sidebarPanel .side-nav .nav-row {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; box-sizing: border-box;
+  width: 100%; height: 40px; min-height: 0; margin: 0; padding: 0 10px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600;
+  text-align: start; cursor: pointer;
+}
+#sidebarPanel .side-nav .filter:hover, #sidebarPanel .side-nav .nav-row:hover { background: var(--d-hover); color: var(--text); }
+#sidebarPanel .side-nav .filter.active { background: var(--d-sel); color: var(--text); }
+.nav-count { margin-inline-start: auto; font-size: 12px; opacity: .75; }
+#sidebarPanel .dm-head { flex: none; display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 12px 16px 4px 12px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
+.dm-head button { width: 22px; height: 22px; padding: 0; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.dm-head button:hover { color: var(--text); }
+#sidebarPanel .friend-list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+@media (max-height: 640px) { #sidebarPanel .side-nav .filter, #sidebarPanel .side-nav .nav-row { height: 34px; } }
+
+@media (min-width: 769px) {
+  /* 72px شريط السيرفرات + 240px قائمة الرسائل في ديسكورد = 312px */
+  .app-shell:not(.hidden) .topbar { height: 32px; min-height: 32px; }
+  .topbar .icon-btn, .topbar .coin-pill, .topbar .user-profile-btn { height: 28px; min-height: 0; padding-block: 0; }
+  .topbar .icon-btn { width: 28px; font-size: 16px; }
+  .topbar .topbar-logo { width: 22px; height: 22px; }
+  .topbar .coin-pill img { width: 18px; height: 18px; }
+  .app-shell .workspace { grid-template-columns: 312px minmax(0, 1fr); }
+  #sidebarPanel { padding: 0; }
+  #sidebarPanel .side-heading { height: 48px; min-height: 48px; margin: 0; padding: 0 16px; box-sizing: border-box; display: flex; align-items: center; }
+  #sidebarPanel .friend-list { padding: 0 8px 8px; }
+  #sidebarPanel .friend-item, #sidebarPanel .group-list-item { box-sizing: border-box; height: 42px; min-height: 42px; flex: none; padding: 5px 8px; margin-bottom: 2px; border-radius: 8px; }
+  #sidebarPanel .friend-item .avatar, #sidebarPanel .group-list-item .avatar { width: 32px !important; height: 32px !important; min-width: 32px; font-size: 13px; }
+  #sidebarPanel .friend-meta b { display: block; font-size: 14px; line-height: 17px; }
+  #sidebarPanel .friend-meta p { margin: 0; font-size: 11.5px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sidebarPanel #userPanel.sidebar-foot { height: 52px; box-sizing: border-box; margin: 0 8px 8px; border-radius: 8px; }
+  .app-shell .chat-head { height: 48px; min-height: 48px; }
+}
+@media (min-width: 769px) and (max-width: 1024px) { .app-shell .workspace { grid-template-columns: 240px minmax(0, 1fr); } }
+#sidebarPanel .side-nav .nav-row { width: 100% !important; margin: 0 !important; }
+#sidebarPanel .side-nav .filter-row { border: 0; box-shadow: none; }
+#sidebarPanel .friend-list .empty-small { padding: 8px 4px; font-size: 13px; }
