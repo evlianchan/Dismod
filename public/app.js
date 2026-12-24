@@ -4529,6 +4529,9 @@ $("userSettingsBtn").onclick = () => { if (me) openEditProfileModal(); };
   };
 })();
 
+// زر إغلاق قائمة البروفايل (يظهر في الجوال حيث القائمة بملء الشاشة)
+$("closeProfileMenuBtn").onclick = e => { e.stopPropagation(); $("profileMenuDropdown").classList.add("hidden"); };
+
 // ===== قائمة أعضاء القروب =====
 function renderGroupMembers() {
   const list = $('groupMembersList');
