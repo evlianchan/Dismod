@@ -245,6 +245,14 @@ function decoInFilter(d, f) { return f === "all" || (f === "none" ? !d.categoryI
 let me = null, friends = [], incomingRequests = [], outgoingRequests = [], activeFriend = null, socket = null, mode = "login";
 let activeTab = "friends";
 let unreadMap = {};
+let groupPings = {}; // مجموعات فيها منشن أو رد عليّ ولم أفتحها بعد
+
+function pingsMe(msg) {
+  if (Number(msg.senderId) === Number(me.id)) return false;
+  if (Number(msg.replySenderId) === Number(me.id)) return true;
+  const text = String(msg.body || "").replace(/```[\s\S]*?```|`[^`]*`/g, "");
+  return new RegExp(`(^|[^a-z0-9_@])@${me.username}(?![a-z0-9_])`, "i").test(text);
+}
 let pendingAvatarFile = null;
 let pendingBannerFile = null;
 let pendingCardBannerFile = null;
@@ -674,7 +682,9 @@ async function boot() {
     socket.on("group-message", msg => {
       loadGroups();
       if(activeGroup?.id===msg.groupId) appendGroupMessage(msg);
-      else if(msg.senderId!==me.id) playNotificationSound();
+      const ping=pingsMe(msg);
+      if(ping&&activeGroup?.id!==msg.groupId){ groupPings[msg.groupId]=true; renderSidebarList(); }
+      if(msg.senderId!==me.id&&(ping||activeGroup?.id!==msg.groupId)) playNotificationSound();
     });
     socket.on("group-message-updated", msg => { if(activeGroup?.id===msg.groupId) replaceGroupMessage(msg); });
     socket.on("group-message-deleted", data => { if(activeGroup?.id===data.groupId) { document.querySelector(`#groupMessages [data-msg-id="${data.id}"]`)?.remove(); refreshGroupMessageGrouping(); } });
@@ -778,7 +788,12 @@ async function loadFriendsAndRequests() {
   renderSidebarList();
 }
 
+function updateGroupsTabPing() {
+  const tab = $("filterGroupsTab");
+  if (tab) tab.classList.toggle("has-ping", Object.keys(groupPings).length > 0);
+}
 function renderSidebarList() {
+  updateGroupsTabPing();
   // الأحدث محادثةً في الأعلى
   friends.sort((a, b) => (b.lastMessageId || 0) - (a.lastMessageId || 0));
   chatGroups.sort((a, b) => (b.lastMessageId || 0) - (a.lastMessageId || 0));
@@ -800,7 +815,7 @@ function renderSidebarList() {
 
   if (activeTab === "groups") {
     if(!chatGroups.length){listEl.innerHTML='<div class="empty-small">No groups yet. Create your first group 👥</div>';return;}
-    chatGroups.forEach(g=>{const el=document.createElement('button');el.type='button';el.className='group-list-item'+(activeGroup?.id===g.id?' selected':'');const gAv=document.createElement('span');gAv.className='avatar group-list-avatar';renderGroupAvatar(gAv,g);const gInfo=document.createElement('span');gInfo.className='group-list-info';const gName=document.createElement('b');gName.textContent=g.name;const gMeta=document.createElement('small');gMeta.textContent=g.members.length+' members';gInfo.append(gName,gMeta);el.append(gAv,gInfo);el.onclick=()=>selectGroup(g);listEl.append(el);});return;
+    chatGroups.forEach(g=>{const el=document.createElement('button');el.type='button';el.className='group-list-item'+(activeGroup?.id===g.id?' selected':'');if(groupPings[g.id]){const dot=document.createElement('span');dot.className='unread-dot';el.append(dot);}const gAv=document.createElement('span');gAv.className='avatar group-list-avatar';renderGroupAvatar(gAv,g);const gInfo=document.createElement('span');gInfo.className='group-list-info';const gName=document.createElement('b');gName.textContent=g.name;const gMeta=document.createElement('small');gMeta.textContent=g.members.length+' members';gInfo.append(gName,gMeta);el.append(gAv,gInfo);el.onclick=()=>selectGroup(g);listEl.append(el);});return;
   }
   if (activeTab === "friends") {
     if (!friends.length) {
@@ -2308,7 +2323,7 @@ function renderGroupHeader(){
  $('groupEmojiTray').innerHTML='';
  renderGroupEmojiPicker();
 }
-async function selectGroup(group){ if(window.matchMedia('(max-width: 768px)').matches) setMembersPanel(false); activeGroup=group; activeFriend=null; stopMyTyping(); moveSharedPickersToGroup(true); $('emptyChat').classList.add('hidden');$('activeChat').classList.add('hidden');$('activeGroupChat').classList.remove('hidden');renderGroupHeader();if(socket) socket.emit('join-group',group.id);const d=await api(`/api/groups/${group.id}/messages`);$('groupMessages').innerHTML='';d.messages.forEach(appendGroupMessage);$('groupMessages').scrollTop=$('groupMessages').scrollHeight;openMobileChatView(); }
+async function selectGroup(group){ delete groupPings[group.id]; renderSidebarList(); if(window.matchMedia('(max-width: 768px)').matches) setMembersPanel(false); activeGroup=group; activeFriend=null; renderSidebarList(); stopMyTyping(); moveSharedPickersToGroup(true); $('emptyChat').classList.add('hidden');$('activeChat').classList.add('hidden');$('activeGroupChat').classList.remove('hidden');renderGroupHeader();if(socket) socket.emit('join-group',group.id);const d=await api(`/api/groups/${group.id}/messages`);$('groupMessages').innerHTML='';d.messages.forEach(appendGroupMessage);$('groupMessages').scrollTop=$('groupMessages').scrollHeight;openMobileChatView(); }
 function loadPrivateEmoji(img,url,onError){if(String(url).startsWith('/site-emojis/')){img.onerror=()=>{if(typeof onError==='function')onError();};img.src=url;return;}fetch(url,{headers:headers()}).then(r=>{if(!r.ok)throw new Error('emoji');return r.blob();}).then(blob=>{img.src=URL.createObjectURL(blob);}).catch(()=>{if(typeof onError==='function')onError();});}
 function refreshGroupMessageGrouping() {
  const rows=Array.from($('groupMessages').querySelectorAll('.group-message-row')); let previous=null;
@@ -4594,6 +4609,8 @@ function decorateMentions(row, senderId) {
       node.replaceWith(frag);
     });
   });
+  // الرد على رسالتي يُعتبر منشن أيضاً
+  if (Number(row._msg?.replySenderId) === Number(me.id)) forMe = true;
   if (forMe && Number(senderId) !== Number(me.id)) row.classList.add("mentioned");
   return row;
 }
