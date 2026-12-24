@@ -4117,3 +4117,7 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 /* إيموجي داخل رسالة فيها نص */
 #messages .message p.emoji-with-text img.group-inline-emoji,
 #groupMessages .message p.emoji-with-text img.group-inline-emoji { width: 22px !important; height: 22px !important; }
+
+.group-list-item { position: relative; }
+.group-list-item > .unread-dot { top: 50%; right: 12px; transform: translateY(-50%); }
+#filterGroupsTab.has-ping::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-start: 6px; border-radius: 50%; background: #ef4444; }
