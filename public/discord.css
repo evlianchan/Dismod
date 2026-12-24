@@ -360,3 +360,15 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 }
 /* يلغي هامش 12px الخاص بالإطارات الكبيرة حتى لا ينقص الحد السفلي */
 @media (max-width: 768px) { #friendProfileModal { padding: 0 !important; } }
+
+/* الجوال: البطاقة أقصر قليلاً من الأعلى حتى يظهر الجزء العلوي للإطار (مثل الأذنين) فوق حافتها */
+@media (max-width: 768px) {
+  #friendProfileModal .pf-card[data-frame]:is([data-frame=bunny],[data-frame=ocean],[data-frame=tiger],[data-frame=snowtiger],[data-frame=fox],[data-frame=octopus],[data-frame=phoenix],[data-frame=wisteria],[data-frame=ice],[data-frame=angel],[data-frame=rose],[data-frame=cat],[data-frame=mushroom],[data-frame=moon],[data-frame=bolt],[data-frame=dragon],[data-frame=festival],[data-frame=manga],[data-frame=magic],[data-frame=whiterose]) {
+    /* 0.2402 = ارتفاع الجزء العلوي من الرسمة فوق حافة البطاقة (39.1% من ارتفاعها) */
+    --art-top: calc(var(--art-w) * .2402 + 8px + env(safe-area-inset-top, 0px));
+    margin-top: var(--art-top); height: calc(100vh - var(--art-top)); height: calc(100dvh - var(--art-top)); overflow: visible;
+    & > .pf-frame::before { top: -4px; transform: translate(-50%, -39.1%); }
+    & .friend-profile-banner { height: max(160px, calc(var(--art-w) * .42)); }
+    & .pf-close { top: calc(var(--art-w) * .17); }
+  }
+}
