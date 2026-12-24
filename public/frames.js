@@ -24,6 +24,7 @@
   };
   // إطارات كبيرة تخرج رسماتها عن حدود البطاقة: صورتان (أعلى/أسفل) في /frames، و ring لون الحافة
   const ART = {
+    bunny: { label: "🐰 Cute Bunny", ring: ["#ffd9e6", "#e8528a"], ext: "webp", fx: true },
     ocean: { label: "🪼 أعماق البحر", ring: ["#58cfff", "#2a1a66"], ext: "webp", fx: true },
     tiger: { label: "🐯 النمر الناري", ring: ["#ff8018", "#7a2a05"], ext: "webp", fx: true },
     snowtiger: { label: "🐯❄️ النمر الثلجي", ring: ["#60c4ff", "#16264a"], ext: "webp", fx: true },
@@ -92,6 +93,16 @@
     "background:conic-gradient(from var(--tg-a),#28f0e6,#468cff,#a55fff,#ff6ec8,#fff,#28f0e6);" +
     "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}" +
     `@media (prefers-reduced-motion:reduce){${sel("ocean")}>i{animation:none}}`;
+  const hearts = tile(170, 340, [[14, 40, 4], [154, 120, 3], [22, 230, 3.5], [146, 300, 4.5]].map(([x, y, r]) => heart(x, y, r, "#ff78aa")).join(""));
+  const bunnyCss =
+    "@keyframes tg-heart{to{background-position:0 -340px}}" +
+    `${sel("bunny")}::before,${sel("bunny")}::after{z-index:2}${sel("bunny")}>i{position:absolute;pointer-events:none;z-index:1}` +
+    // القلوب على الجانبين فقط حتى لا تغطي النص
+    `${sel("bunny")}>.fx{inset:0;border-radius:22px;opacity:.8;background-image:${hearts};animation:tg-heart 12s linear infinite;-webkit-mask-image:linear-gradient(90deg,#000,transparent 20%,transparent 80%,#000);mask-image:linear-gradient(90deg,#000,transparent 20%,transparent 80%,#000)}` +
+    `${sel("bunny")}>.orbit{inset:-4px;border-radius:inherit;padding:4px;animation:tg-spin 4s linear infinite;` +
+    "background:conic-gradient(from var(--tg-a),transparent 0 36%,#ff6ea8 48%,#fff 50%,transparent 51% 86%,#ff6ea8 98%,#fff);" +
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}" +
+    `@media (prefers-reduced-motion:reduce){${sel("bunny")}>i{animation:none}}`;
   const fxCss =
     "@property --tg-a{syntax:\"<angle>\";initial-value:0deg;inherits:false}" +
     "@keyframes tg-spin{to{--tg-a:360deg}}" +
@@ -115,7 +126,7 @@
     ".pf-frame::before,.pf-frame::after{content:\"\";position:absolute}" +
     ".pf-frame::after{border-radius:23px}" +
     "@media (max-width:600px){.pf-card>.pf-frame::after{border-bottom-left-radius:0;border-bottom-right-radius:0}}" +
-    css + bigCss + fxCss + oceanCss +
+    css + bigCss + fxCss + oceanCss + bunnyCss +
     "[data-frame=whiterose]>.pf-frame>i{position:absolute;top:40px;bottom:30px;width:28px;left:-16px;background:url(/frames/whiterose-side.svg) center top/28px 78px repeat-y}" +
     "[data-frame=whiterose]>.pf-frame>i+i{left:auto;right:-16px;transform:scaleX(-1)}" +
     // على الشاشات العريضة تظهر البطاقة بجانب مكان الضغط بدل منتصف الشاشة
