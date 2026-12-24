@@ -4498,6 +4498,37 @@ $("userSettingsBtn").onclick = () => { if (me) openEditProfileModal(); };
   };
 })();
 
+// سحب الفاصل بين أزرار القائمة والمحادثات للأعلى والأسفل (نقرتان للإرجاع)
+(function () {
+  const nav = document.querySelector("#sidebarPanel .side-nav"), handle = $("navResizer");
+  if (!nav || !handle) return;
+  const MIN = 48; // صف واحد على الأقل
+  const apply = h => { nav.style.maxHeight = Math.round(Math.min(nav.scrollHeight || h, Math.max(MIN, h))) + "px"; };
+  const save = () => { try { localStorage.setItem("navHeight", parseInt(nav.style.maxHeight, 10) || ""); } catch (e) {} };
+  const reset = () => { nav.style.maxHeight = ""; save(); };
+  // القائمة مخفية عند التحميل (scrollHeight = 0) لذلك نطبّق القيمة المحفوظة مباشرة
+  try { const h = Number(localStorage.getItem("navHeight")); if (h) nav.style.maxHeight = Math.max(MIN, h) + "px"; } catch (e) {}
+  handle.onpointerdown = e => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("dragging");
+    const startY = e.clientY, startH = nav.getBoundingClientRect().height;
+    handle.onpointermove = ev => apply(startH + ev.clientY - startY);
+    handle.onpointerup = handle.onpointercancel = () => {
+      handle.onpointermove = null;
+      handle.classList.remove("dragging");
+      save();
+    };
+  };
+  handle.ondblclick = reset;
+  handle.onkeydown = e => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    apply(nav.getBoundingClientRect().height + (e.key === "ArrowUp" ? -40 : 40));
+    save();
+  };
+})();
+
 // ===== قائمة أعضاء القروب =====
 function renderGroupMembers() {
   const list = $('groupMembersList');
