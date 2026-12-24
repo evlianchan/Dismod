@@ -24,6 +24,7 @@
   };
   // إطارات كبيرة تخرج رسماتها عن حدود البطاقة: صورتان (أعلى/أسفل) في /frames، و ring لون الحافة
   const ART = {
+    ocean: { label: "🪼 أعماق البحر", ring: ["#58cfff", "#2a1a66"], ext: "webp", fx: true },
     tiger: { label: "🐯 النمر الناري", ring: ["#ff8018", "#7a2a05"], ext: "webp", fx: true },
     snowtiger: { label: "🐯❄️ النمر الثلجي", ring: ["#60c4ff", "#16264a"], ext: "webp", fx: true },
     fox: { label: "🦊 الثعلب النائم", ring: ["#e8842c", "#a9501a"] },
@@ -82,6 +83,15 @@
   const emberA = tile(160, 320, [[14, 30, 3], [142, 90, 2.4], [24, 180, 2], [150, 240, 3.2], [8, 292, 2.2]].map(([x, y, r]) => C(x, y, r, "#ffb22e")).join(""));
   const emberB = tile(110, 220, [[9, 60, 1.6], [101, 130, 1.8], [18, 190, 1.4]].map(([x, y, r]) => C(x, y, r, "#ffe078")).join(""));
   const sel = id => `[data-frame=${id}]>.pf-frame`;
+  const bubbles = tile(170, 340, [[18, 40, 5], [150, 130, 3.5], [60, 250, 4], [132, 300, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#96ebff" stroke-width="1.3"/>` + C(x - r * .35, y - r * .35, r * .22, "#fff")).join(""));
+  const oceanCss =
+    "@keyframes tg-bubble{to{background-position:0 -340px}}" +
+    `${sel("ocean")}::before,${sel("ocean")}::after{z-index:2}${sel("ocean")}>i{position:absolute;pointer-events:none;z-index:1}` +
+    `${sel("ocean")}>.fx{inset:0;border-radius:22px;opacity:.75;background-image:${bubbles};animation:tg-bubble 13s linear infinite}` +
+    `${sel("ocean")}>.orbit{inset:-4px;border-radius:inherit;padding:4px;animation:tg-spin 4s linear infinite;` +
+    "background:conic-gradient(from var(--tg-a),#28f0e6,#468cff,#a55fff,#ff6ec8,#fff,#28f0e6);" +
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}" +
+    `@media (prefers-reduced-motion:reduce){${sel("ocean")}>i{animation:none}}`;
   const fxCss =
     "@property --tg-a{syntax:\"<angle>\";initial-value:0deg;inherits:false}" +
     "@keyframes tg-spin{to{--tg-a:360deg}}" +
@@ -105,7 +115,7 @@
     ".pf-frame::before,.pf-frame::after{content:\"\";position:absolute}" +
     ".pf-frame::after{border-radius:23px}" +
     "@media (max-width:600px){.pf-card>.pf-frame::after{border-bottom-left-radius:0;border-bottom-right-radius:0}}" +
-    css + bigCss + fxCss +
+    css + bigCss + fxCss + oceanCss +
     "[data-frame=whiterose]>.pf-frame>i{position:absolute;top:40px;bottom:30px;width:28px;left:-16px;background:url(/frames/whiterose-side.svg) center top/28px 78px repeat-y}" +
     "[data-frame=whiterose]>.pf-frame>i+i{left:auto;right:-16px;transform:scaleX(-1)}" +
     // على الشاشات العريضة تظهر البطاقة بجانب مكان الضغط بدل منتصف الشاشة
