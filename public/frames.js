@@ -24,6 +24,8 @@
   };
   // إطارات كبيرة تخرج رسماتها عن حدود البطاقة: صورتان (أعلى/أسفل) في /frames، و ring لون الحافة
   const ART = {
+    tiger: { label: "🐯 النمر الناري", ring: ["#ff8018", "#7a2a05"], ext: "webp", fx: true },
+    snowtiger: { label: "🐯❄️ النمر الثلجي", ring: ["#60c4ff", "#16264a"], ext: "webp", fx: true },
     fox: { label: "🦊 الثعلب النائم", ring: ["#e8842c", "#a9501a"] },
     octopus: { label: "🐙 أخطبوط الأعماق", ring: ["#8b5cf6", "#3b1d7a"] },
     phoenix: { label: "🔥 العنقاء", ring: ["#f97316", "#b91c1c"] },
@@ -53,8 +55,8 @@
       `${sel}::after{inset:-${f.band[1] - 3}px;border:${f.dash}}`;
   }).join("") + Object.entries(ART).map(([id, f]) =>
     `[data-frame="${id}"]{--ring:${f.ring[0]};--ring2:${f.ring[1]}}` +
-    `[data-frame="${id}"]>.pf-frame::before{background-image:url("/frames/${id}-top.svg?v=2")}` +
-    `[data-frame="${id}"]>.pf-frame::after{background-image:url("/frames/${id}-bottom.svg?v=2")}`
+    `[data-frame="${id}"]>.pf-frame::before{background-image:url("/frames/${id}-top.${f.ext || "svg"}?v=2")}` +
+    `[data-frame="${id}"]>.pf-frame::after{background-image:url("/frames/${id}-bottom.${f.ext || "svg"}?v=2")}`
   ).join("");
   const big = Object.keys(ART).map(id => `[data-frame="${id}"]`).join(",");
   const BIG = `:is(${big})`;
@@ -72,6 +74,30 @@
     `.pf-card${BIG} .pf-close{left:20px;top:44px;z-index:6}` +
     `#friendProfileModal:has(.pf-card${BIG}){place-items:center;padding:12px 0}` +
     `.theme-preview${BIG}{margin:100px auto 62px;width:min(78%,300px);min-height:190px}`;
+  // مؤثرات إطاري النمر: ثلج/جمرات داخل البطاقة وشعاعان يدوران على الحافة
+  const flake = (x, y, r) => [0, 60, 120].map(a => L(`M${x - r} ${y}H${x + r}`, "#eaf7ff", 1.3, `transform="rotate(${a} ${x} ${y})"`)).join("");
+  const tile = (w, h, art) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${art}</svg>`)}")`;
+  const snowA = tile(160, 320, [[20, 30, 7], [112, 82, 5], [58, 150, 6], [134, 210, 7], [34, 265, 5]].map(p => flake(...p)).join(""));
+  const snowB = tile(110, 220, [[14, 40], [70, 18], [92, 112], [38, 146], [66, 198]].map(([x, y]) => C(x, y, 1.8, "#fff")).join(""));
+  const emberA = tile(160, 320, [[14, 30, 3], [142, 90, 2.4], [24, 180, 2], [150, 240, 3.2], [8, 292, 2.2]].map(([x, y, r]) => C(x, y, r, "#ffb22e")).join(""));
+  const emberB = tile(110, 220, [[9, 60, 1.6], [101, 130, 1.8], [18, 190, 1.4]].map(([x, y, r]) => C(x, y, r, "#ffe078")).join(""));
+  const sel = id => `[data-frame=${id}]>.pf-frame`;
+  const fxCss =
+    "@property --tg-a{syntax:\"<angle>\";initial-value:0deg;inherits:false}" +
+    "@keyframes tg-spin{to{--tg-a:360deg}}" +
+    "@keyframes tg-fall{from{background-position:0 0,0 0}to{background-position:0 320px,0 220px}}" +
+    "@keyframes tg-rise{from{background-position:0 0,0 0}to{background-position:0 -320px,0 -220px}}" +
+    `${sel("tiger")}::before,${sel("tiger")}::after,${sel("snowtiger")}::before,${sel("snowtiger")}::after{z-index:2}` +
+    `${sel("tiger")}>i,${sel("snowtiger")}>i{position:absolute;pointer-events:none;z-index:1}` +
+    `${sel("tiger")}>.fx,${sel("snowtiger")}>.fx{inset:0;border-radius:22px;opacity:.85}` +
+    `${sel("snowtiger")}>.fx{background-image:${snowA},${snowB};animation:tg-fall 14s linear infinite}` +
+    // الجمرات على الجانبين فقط حتى لا تغطي النص
+    `${sel("tiger")}>.fx{background-image:${emberA},${emberB};animation:tg-rise 11s linear infinite;-webkit-mask-image:linear-gradient(90deg,#000,transparent 22%,transparent 78%,#000);mask-image:linear-gradient(90deg,#000,transparent 22%,transparent 78%,#000)}` +
+    `${sel("tiger")}{--beam:#ffe078}${sel("snowtiger")}{--beam:#c8f0ff}` +
+    `${sel("tiger")}>.orbit,${sel("snowtiger")}>.orbit{inset:-4px;border-radius:inherit;padding:4px;animation:tg-spin 3s linear infinite;` +
+    "background:conic-gradient(from var(--tg-a),transparent 0 36%,var(--beam) 48%,#fff 50%,transparent 51% 86%,var(--beam) 98%,#fff);" +
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}" +
+    `@media (prefers-reduced-motion:reduce){${sel("tiger")}>i,${sel("snowtiger")}>i{animation:none}}`;
   document.head.append(Object.assign(document.createElement("style"), { textContent:
     "[data-frame]{position:relative;overflow:hidden;border:0 !important}" +
     // الطبقة تأخذ نفس انحناء العنصر، ولا تتحرك مع التمرير ولا تمنع النقر
@@ -79,7 +105,7 @@
     ".pf-frame::before,.pf-frame::after{content:\"\";position:absolute}" +
     ".pf-frame::after{border-radius:23px}" +
     "@media (max-width:600px){.pf-card>.pf-frame::after{border-bottom-left-radius:0;border-bottom-right-radius:0}}" +
-    css + bigCss +
+    css + bigCss + fxCss +
     "[data-frame=whiterose]>.pf-frame>i{position:absolute;top:40px;bottom:30px;width:28px;left:-16px;background:url(/frames/whiterose-side.svg) center top/28px 78px repeat-y}" +
     "[data-frame=whiterose]>.pf-frame>i+i{left:auto;right:-16px;transform:scaleX(-1)}" +
     // على الشاشات العريضة تظهر البطاقة بجانب مكان الضغط بدل منتصف الشاشة
@@ -130,10 +156,10 @@
       el.append(layer);
     }
     // بعض الإطارات لها زخرفة متصلة على الجانبين
-    layer.innerHTML = ALL[id].sides && ART[id] ? "<i></i><i></i>" : "";
+    layer.innerHTML = ALL[id].fx ? '<i class="fx"></i><i class="orbit"></i>' : ALL[id].sides && ART[id] ? "<i></i><i></i>" : "";
   }
   // نحمّل رسومات الإطارات مسبقاً حتى لا تتأخر عند أول ظهور
-  const preloaded = Object.keys(ART).flatMap(id => ["top", "bottom"].map(part => Object.assign(new Image(), { src: `/frames/${id}-${part}.svg?v=2` })));
+  const preloaded = Object.keys(ART).flatMap(id => ["top", "bottom"].map(part => Object.assign(new Image(), { src: `/frames/${id}-${part}.${ART[id].ext || "svg"}?v=2` })));
 
   // إطارات كل المستخدمين محفوظة في الذاكرة، وتتحدث مباشرة عبر السوكت
   const frames = new Map();
