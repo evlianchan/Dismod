@@ -1657,7 +1657,7 @@ app.post('/api/groups/:id/members',auth,(req,res)=>{
 });
 function groupMessageWithDetails(messageId) {
  const m=db.prepare(`SELECT gm.id,gm.group_id AS groupId,gm.sender_id AS senderId,gm.body,gm.reply_to_id AS replyToId,gm.edited,gm.created_at AS createdAt,u.username,u.display_name AS displayName,u.avatar_url AS avatarUrl,u.name_color AS nameColor,u.name_font AS nameFont,u.avatar_decoration AS avatarDecoration,
- rm.body AS replyBody,ru.display_name AS replySenderName,ru.username AS replySenderUsername
+ rm.body AS replyBody,rm.sender_id AS replySenderId,ru.display_name AS replySenderName,ru.username AS replySenderUsername
  FROM group_messages gm JOIN users u ON u.id=gm.sender_id
  LEFT JOIN group_messages rm ON rm.id=gm.reply_to_id LEFT JOIN users ru ON ru.id=rm.sender_id WHERE gm.id=?`).get(messageId);
  if(!m)return null;
@@ -1889,6 +1889,7 @@ function enrichMessages(rows) {
     senderThemeColor2: m.senderTheme2 || null,
     replyBody: m.replyBody,
     replySenderName: m.replySenderName,
+    replySenderId: m.replySenderId,
     attachments: attMap[m.id] || [],
     reactions: Object.values(reactionMap[m.id] || {})
   }));
@@ -1900,7 +1901,7 @@ function getMessageWithDetails(msgId) {
            m.reply_to_id AS replyToId, m.edited, m.created_at AS createdAt,
            u.avatar_url AS senderAvatar, u.display_name AS senderDisplayName, u.username AS senderUsername,
            u.name_color AS senderNameColor, u.name_font AS senderNameFont, u.avatar_decoration AS senderDecoration, u.theme_color1 AS senderTheme1, u.theme_color2 AS senderTheme2,
-           rm.body AS replyBody, ru.display_name AS replySenderName
+           rm.body AS replyBody, rm.sender_id AS replySenderId, ru.display_name AS replySenderName
     FROM messages m
     JOIN users u ON u.id = m.sender_id
     LEFT JOIN messages rm ON rm.id = m.reply_to_id
@@ -1922,7 +1923,7 @@ app.get("/api/messages/:friendId", auth, (req, res) => {
            m.reply_to_id AS replyToId, m.edited, m.created_at AS createdAt,
            u.avatar_url AS senderAvatar, u.display_name AS senderDisplayName, u.username AS senderUsername,
            u.name_color AS senderNameColor, u.name_font AS senderNameFont, u.avatar_decoration AS senderDecoration, u.theme_color1 AS senderTheme1, u.theme_color2 AS senderTheme2,
-           rm.body AS replyBody, ru.display_name AS replySenderName
+           rm.body AS replyBody, rm.sender_id AS replySenderId, ru.display_name AS replySenderName
     FROM messages m
     JOIN users u ON u.id = m.sender_id
     LEFT JOIN messages rm ON rm.id = m.reply_to_id
