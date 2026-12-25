@@ -372,3 +372,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
     & .pf-close { top: calc(var(--art-w) * .17); }
   }
 }
+
+.message-author strong[data-bot]::after { content: "BOT"; margin-inline-start: 6px; padding: 0 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; vertical-align: middle; }
+
+.load-older { align-self: center; flex: none; margin: 6px auto; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
