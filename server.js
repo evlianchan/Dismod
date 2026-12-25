@@ -309,10 +309,27 @@ app.use("/api", (_req, res, next) => {
   res.vary("Authorization");
   next();
 });
-app.use("/uploads", express.static(UPLOAD_DIR));
-app.use("/avatars", express.static(AVATAR_DIR));
-app.use("/banners", express.static(BANNER_DIR));
-app.use("/card_banners", express.static(CARD_BANNER_DIR));
+// ضغط ردود الـ API الكبيرة (قوائم الرسائل) حتى تصل أسرع
+app.use("/api", (req, res, next) => {
+  const send = res.json.bind(res);
+  res.json = body => {
+    const text = JSON.stringify(body);
+    if (!text || text.length < 1400 || !/\bgzip\b/.test(req.headers["accept-encoding"] || "")) return send(body);
+    require("zlib").gzip(text, { level: 4 }, (err, buf) => {
+      if (err) return send(body);
+      res.set({ "Content-Type": "application/json; charset=utf-8", "Content-Encoding": "gzip", "Vary": "Accept-Encoding" });
+      res.end(buf);
+    });
+    return res;
+  };
+  next();
+});
+// أسماء الملفات المرفوعة فريدة، فيحفظها المتصفح ولا يسأل عنها مع كل تنقل
+const uploadCache = { maxAge: "30d", immutable: true };
+app.use("/uploads", express.static(UPLOAD_DIR, uploadCache));
+app.use("/avatars", express.static(AVATAR_DIR, uploadCache));
+app.use("/banners", express.static(BANNER_DIR, uploadCache));
+app.use("/card_banners", express.static(CARD_BANNER_DIR, uploadCache));
 app.use("/group-avatars", express.static(GROUP_AVATAR_DIR));
 app.use("/group-stickers", express.static(GROUP_STICKER_DIR));
 
@@ -1645,7 +1662,7 @@ function canViewGroupEmoji(groupId,emojiId,userId){
 function isGroupMember(groupId,userId) { return !!db.prepare('SELECT 1 FROM group_members WHERE group_id=? AND user_id=?').get(groupId,userId); }
 function groupPayload(groupId) {
  const g=db.prepare('SELECT * FROM chat_groups WHERE id=?').get(groupId); if(!g) return null;
- const members=db.prepare('SELECT u.id,u.username,u.display_name,u.avatar_url,u.banner_url,u.card_banner_url,u.bio,u.status,u.name_color,u.name_font,u.avatar_decoration, u.theme_color1, u.theme_color2, u.badges, u.created_at FROM group_members gm JOIN users u ON u.id=gm.user_id WHERE gm.group_id=? ORDER BY gm.joined_at').all(groupId).map(u=>({id:u.id,username:u.username,displayName:u.display_name,avatarUrl:u.avatar_url,bannerUrl:u.banner_url||null,cardBannerUrl:u.card_banner_url||null,bio:u.bio||'',status:u.status||'',nameColor:u.name_color||null,nameFont:u.name_font||null,avatarDecoration:u.avatar_decoration||null,themeColor1:u.theme_color1||null,themeColor2:u.theme_color2||null,badges:parseBadges(u.badges),createdAt:u.created_at||null}));
+ const members=db.prepare('SELECT u.id,u.username,u.display_name,u.avatar_url,u.banner_url,u.card_banner_url,u.bio,u.status,u.name_color,u.name_font,u.avatar_decoration, u.theme_color1, u.theme_color2, u.badges, u.created_at FROM group_members gm JOIN users u ON u.id=gm.user_id WHERE gm.group_id=? ORDER BY gm.joined_at').all(groupId).map(u=>({isBot:u.id===botId(),id:u.id,username:u.username,displayName:u.display_name,avatarUrl:u.avatar_url,bannerUrl:u.banner_url||null,cardBannerUrl:u.card_banner_url||null,bio:u.bio||'',status:u.status||'',nameColor:u.name_color||null,nameFont:u.name_font||null,avatarDecoration:u.avatar_decoration||null,themeColor1:u.theme_color1||null,themeColor2:u.theme_color2||null,badges:parseBadges(u.badges),createdAt:u.created_at||null}));
  const emojis=db.prepare("SELECT id,name,('/api/groups/' || group_id || '/emojis/' || id) AS url FROM group_emojis WHERE group_id=? ORDER BY id").all(groupId);
  const stickers=db.prepare("SELECT id,name,file_path AS url FROM group_stickers WHERE group_id=? ORDER BY id").all(groupId);
  return {id:g.id,name:g.name,ownerId:g.owner_id,avatarUrl:g.avatar_url||null,inviteCode:g.invite_code,members,emojis,stickers};
@@ -1775,8 +1792,8 @@ function groupMessageWithDetails(messageId) {
 }
 app.get('/api/groups/:id/messages',auth,(req,res)=>{
  const id=Number(req.params.id); if(!isGroupMember(id,req.user.id)) return res.status(403).json({error:'ليس لديك صلاحية الوصول لهذه المجموعة.'});
- const ids=db.prepare('SELECT id FROM group_messages WHERE group_id=? ORDER BY id DESC LIMIT 200').all(id).reverse();
- res.json({messages:ids.map(x=>groupMessageWithDetails(x.id))});
+ const ids=db.prepare('SELECT id FROM group_messages WHERE group_id=? ORDER BY id DESC LIMIT ?').all(id,pageSize(req)).reverse();
+ res.json({messages:ids.map(x=>groupMessageWithDetails(x.id)),more:ids.length===pageSize(req)});
 });
 app.post('/api/groups/:id/messages',auth,sendCooldown,upload.array('images',10),(req,res)=>{
  const id=Number(req.params.id); if(!isGroupMember(id,req.user.id)) return res.status(403).json({error:'ليس لديك صلاحية الإرسال لهذه المجموعة.'});
@@ -1817,6 +1834,64 @@ app.delete('/api/groups/:id/messages/:messageId',auth,(req,res)=>{
  for(const f of files){try{fs.unlinkSync(path.join(UPLOAD_DIR,path.basename(f.file_path)));}catch(e){}}
  io.to('group:'+groupId).emit('group-message-deleted',{id:messageId,groupId});res.json({success:true,id:messageId});
 });
+// أمر /clear: يحذف آخر الرسائل في القروب (لأي عضو أو لعضو محدد). لصاحب القروب ومشرفي الموقع فقط.
+// ----- بوت التنظيف: حساب لا يمكن تسجيل الدخول به، يضيفه صاحب القروب -----
+function botId(){
+ const id=Number(db.prepare("SELECT value FROM site_meta WHERE key='clear_bot_id'").get()?.value||0);
+ return id&&db.prepare('SELECT 1 FROM users WHERE id=?').get(id)?id:0;
+}
+// يُنشأ عند أول إضافة (بعد وجود مستخدمين، فلا يصبح البوت مالك الموقع)
+function ensureBot(){
+ if(botId())return botId();
+ let name='clearbot';
+ for(let n=1;db.prepare('SELECT 1 FROM users WHERE username=?').get(name);n++)name='clearbot'+n;
+ const id=Number(db.prepare("INSERT INTO users(username,display_name,password_hash,bio) VALUES(?,?,'!',?)").run(name,'🤖 ClearBot','بوت تنظيف الرسائل: /clear 20 أو /clear 20 @username').lastInsertRowid);
+ db.prepare("INSERT OR REPLACE INTO site_meta(key,value) VALUES('clear_bot_id',?)").run(String(id));
+ return id;
+}
+function botSay(groupId,body){
+ const r=db.prepare('INSERT INTO group_messages(group_id,sender_id,body) VALUES(?,?,?)').run(groupId,botId(),body);
+ io.to('group:'+groupId).emit('group-message',groupMessageWithDetails(Number(r.lastInsertRowid)));
+}
+function setBot(req,res,add){
+ const groupId=Number(req.params.id);
+ const g=db.prepare('SELECT owner_id FROM chat_groups WHERE id=?').get(groupId);
+ if(!g||!isGroupMember(groupId,req.user.id))return res.status(404).json({error:'المجموعة غير موجودة.'});
+ if(Number(g.owner_id)!==Number(req.user.id))return res.status(403).json({error:'صاحب القروب فقط يمكنه إضافة البوت أو إزالته.'});
+ const id=add?ensureBot():botId();
+ if(add&&!isGroupMember(groupId,id)){
+  db.prepare('INSERT INTO group_members(group_id,user_id) VALUES(?,?)').run(groupId,id);
+  botSay(groupId,'👋 تمت إضافتي! استخدم /clear أو /clear 20 أو /clear 20 @username');
+ }else if(!add)db.prepare('DELETE FROM group_members WHERE group_id=? AND user_id=?').run(groupId,id);
+ const group=groupPayload(groupId);socketGroupEmit(groupId,'group-updated',group);res.json({group});
+}
+app.post('/api/groups/:id/bot',auth,(req,res)=>setBot(req,res,true));
+app.delete('/api/groups/:id/bot',auth,(req,res)=>setBot(req,res,false));
+
+app.post('/api/groups/:id/clear',auth,(req,res)=>{
+ const groupId=Number(req.params.id);
+ const g=db.prepare('SELECT owner_id FROM chat_groups WHERE id=?').get(groupId);
+ if(!g||!isGroupMember(groupId,req.user.id))return res.status(403).json({error:'ليس لديك صلاحية الوصول لهذه المجموعة.'});
+ if(Number(g.owner_id)!==Number(req.user.id)&&!isSiteAdmin(req.user))return res.status(403).json({error:'أمر /clear لصاحب القروب والمشرفين فقط.'});
+ if(!botId()||!isGroupMember(groupId,botId()))return res.status(400).json({error:'أضف ClearBot إلى القروب أولاً من إعدادات المجموعة.'});
+ const count=Number(req.body?.count??100);
+ if(!Number.isInteger(count)||count<1||count>100)return res.status(400).json({error:'العدد يجب أن يكون من 1 إلى 100.'});
+ const username=String(req.body?.username||'').trim().toLowerCase();
+ let userId=null;
+ if(username){userId=db.prepare('SELECT id FROM users WHERE lower(username)=?').get(username)?.id;if(!userId)return res.status(404).json({error:'لا يوجد مستخدم باسم @'+username});}
+ const ids=db.prepare('SELECT id FROM group_messages WHERE group_id=?'+(userId?' AND sender_id=?':'')+' ORDER BY id DESC LIMIT ?').all(...(userId?[groupId,userId,count]:[groupId,count])).map(r=>r.id);
+ const files=[];
+ db.transaction(()=>{for(const id of ids){
+  files.push(...db.prepare('SELECT file_path FROM group_message_attachments WHERE message_id=?').all(id));
+  db.prepare('DELETE FROM group_message_attachments WHERE message_id=?').run(id);
+  db.prepare('DELETE FROM group_messages WHERE id=?').run(id);
+ }})();
+ for(const f of files){try{fs.unlinkSync(path.join(UPLOAD_DIR,path.basename(f.file_path)));}catch(e){}}
+ io.to('group:'+groupId).emit('group-messages-cleared',{ids,groupId});
+ botSay(groupId,'🧹 تم حذف '+ids.length+' رسالة.');
+ res.json({success:true,deleted:ids.length});
+});
+
 // الرياكشن المسموح: إيموجيات الموقع، وإيموجيات أي قروب أنت عضو فيه (في أي قروب أو دردشة خاصة).
 // القيمة المخزنة: الحرف نفسه للإيموجي النصي، أو رابط الصورة (فلا تتأثر بتغيير الاسم).
 function isReactionEmoji(value, userId) {
@@ -2003,6 +2078,8 @@ function enrichMessages(rows) {
   }));
 }
 
+// عدد الرسائل المطلوب: 60 افتراضياً، ويزيد عند "تحميل رسائل أقدم"
+function pageSize(req) { return Math.min(2000, Math.max(1, parseInt(req.query.limit, 10) || 60)); }
 function getMessageWithDetails(msgId) {
   const m = db.prepare(`
     SELECT m.id, m.sender_id AS senderId, m.receiver_id AS receiverId, m.body,
@@ -2037,10 +2114,10 @@ app.get("/api/messages/:friendId", auth, (req, res) => {
     LEFT JOIN messages rm ON rm.id = m.reply_to_id
     LEFT JOIN users ru ON ru.id = rm.sender_id
     WHERE (m.sender_id=? AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=?)
-    ORDER BY m.id ASC
-  `).all(req.user.id, friendId, friendId, req.user.id);
+    ORDER BY m.id DESC LIMIT ?
+  `).all(req.user.id, friendId, friendId, req.user.id, pageSize(req)).reverse();
   
-  res.json({ messages: enrichMessages(rows) });
+  res.json({ messages: enrichMessages(rows), more: rows.length === pageSize(req) });
 });
 
 app.post("/api/messages/:friendId", auth, sendCooldown, upload.array("images", 10), (req, res) => {
@@ -2722,6 +2799,13 @@ app.get("/api/gifs", auth, async (req, res) => {
 app.use((err, _req, res, _next) => {
   res.status(400).json({ error: err.message || "حدث خطأ في الطلب." });
 });
+
+// فهارس تسرّع فتح الدردشات
+db.exec(`CREATE INDEX IF NOT EXISTS group_messages_group ON group_messages(group_id, id);
+CREATE INDEX IF NOT EXISTS group_messages_sender ON group_messages(sender_id);
+CREATE INDEX IF NOT EXISTS group_attachments_msg ON group_message_attachments(message_id);
+CREATE INDEX IF NOT EXISTS messages_receiver ON messages(receiver_id, sender_id, id);
+CREATE INDEX IF NOT EXISTS group_members_user ON group_members(user_id);`);
 
 server.listen(PORT, () => console.log(`KRYON Chat running on ${PORT}`));
 const backups = persistence.startBackups(db, BACKUP_DIR, {
