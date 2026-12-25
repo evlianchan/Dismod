@@ -1,0 +1,26 @@
+/* ثيم Netrunner: أحمر وسماوي وأصفر بزوايا مقطوعة */
+:root[data-theme="netrunner"] { color-scheme: dark; --accent: #c8323c; --accent2: #2ee6e6; --accent-soft: rgba(255,92,87,.14); --accent-border: rgba(255,92,87,.55);
+  --bg: #170d13; --panel: #1d0f15; --card-bg: #24121a; --text: #7ff5f0; --muted: #e8807c; --line: #7a2a30; --shadow: 0 0 24px rgba(255,60,60,.18);
+  --d-hover: rgba(46,230,230,.09); --d-sel: rgba(255,92,87,.18);
+  --msg-other-bg: #24121a; --msg-other-text: #ffd23f; --msg-mine-bg: #10262b; --msg-mine-text: #7ff5f0; --msg-border: #ffd23f; --g1: #ff5c57; --g2: #2ee6e6; --g3: #ffd23f; }
+.theme-opt[data-theme="netrunner"] .theme-opt-preview { background: linear-gradient(135deg, #ff5c57, #3a0f18 55%, #2ee6e6); }
+.theme-opt[data-theme="netrunner"] .theme-opt-preview i { visibility: hidden; }
+:root[data-theme="netrunner"] body { font-family: "Rajdhani", "Cairo", system-ui, sans-serif; font-weight: 500; }
+:root[data-theme="netrunner"] .app-shell { background: radial-gradient(ellipse at 45% 15%, #4a1119 0, #24101a 40%, #140d13 100%); }
+:root[data-theme="netrunner"] :is(.topbar, #sidebarPanel, .chat-panel, .active-chat, .chat-head, .composer, #messages, #groupMessages, #emptyChat) { background: transparent !important; }
+:root[data-theme="netrunner"] :is(.topbar, .chat-head) { border-bottom: 2px solid #ff5c57; box-shadow: 0 4px 12px -6px #ff5c57; }
+:root[data-theme="netrunner"] :is(.side-heading, .dm-head, .chat-head b, .message-author) { text-transform: uppercase; letter-spacing: .05em; color: #ff6b66; }
+:root[data-theme="netrunner"] #sidebarPanel :is(.filter, .nav-row, .friend-item, .group-list-item) { border-radius: 0 !important; border: 1px solid transparent; }
+:root[data-theme="netrunner"] #sidebarPanel :is(.filter.active, .friend-item.active, .group-list-item.active) { border-color: #ff5c57; background: rgba(255,92,87,.14); }
+:root[data-theme="netrunner"] .nav-count { border: 1px solid #ffd23f; color: #ffd23f; padding: 0 6px; opacity: 1; }
+:root[data-theme="netrunner"] .message { border: 1px solid #ffd23f !important; border-radius: 0 !important; background: var(--msg-other-bg); color: #ffd23f; box-shadow: 0 0 8px rgba(255,210,63,.18); }
+:root[data-theme="netrunner"] .message-row.mine .message { border-color: #2ee6e6 !important; background: var(--msg-mine-bg); color: #7ff5f0; box-shadow: 0 0 8px rgba(46,230,230,.2); }
+:root[data-theme="netrunner"] .composer input:not([type=file]), :root[data-theme="netrunner"] .composer textarea { border: 1px solid #c8323c !important; border-radius: 0 !important; background: rgba(20,8,14,.7) !important; }
+:root[data-theme="netrunner"] :is(.primary-btn, .send-btn, .action-add, .composer button[type=submit]) { border-radius: 0 !important; background: transparent; color: #2ee6e6; border: 1px solid #2ee6e6;
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 75% 100%, 0 100%); }
+:root[data-theme="netrunner"] :is(.icon-btn, .secondary-btn, .modal-card, .site-admin) { border-radius: 0; }
+:root[data-theme="netrunner"] .message { padding: 10px 14px !important; }
+:root[data-theme="netrunner"] .composer { border: 1px solid #c8323c !important; border-radius: 0 !important; margin: 0 12px 10px; background: rgba(20,8,14,.7) !important; }
+:root[data-theme="netrunner"] .workspace > :not(.sidebar) { background: radial-gradient(ellipse at 45% 10%, #4a1119 0, #24101a 45%, #140d13 100%) !important; }
+:root[data-theme="netrunner"] #authView .primary-btn { color: #0c1416 !important; background: #2ee6e6 !important; }
+:root[data-theme="netrunner"] :is(#messages, #groupMessages) .message-row .message { padding: 10px 14px !important; }
