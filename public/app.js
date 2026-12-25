@@ -692,6 +692,7 @@ async function boot() {
       if(msg.senderId!==me.id&&(ping||activeGroup?.id!==msg.groupId)) playNotificationSound();
     });
     socket.on("group-message-updated", msg => { if(activeGroup?.id===msg.groupId) replaceGroupMessage(msg); });
+    socket.on("group-messages-cleared", data => { if(activeGroup?.id===data.groupId) { for (const id of data.ids) document.querySelector(`#groupMessages [data-msg-id="${id}"]`)?.remove(); refreshGroupMessageGrouping(); } });
     socket.on("group-message-deleted", data => { if(activeGroup?.id===data.groupId) { document.querySelector(`#groupMessages [data-msg-id="${data.id}"]`)?.remove(); refreshGroupMessageGrouping(); } });
 
     socket.on("typing", data => {
@@ -1369,8 +1370,7 @@ async function selectFriend(friend) {
   updateStatusDot($("chatStatusIndicator"), friend.id);
 
   openMobileChatView();
-  await loadFriendsAndRequests();
-  await loadMessages(friend.id);
+  await Promise.all([loadMessages(friend.id), loadFriendsAndRequests()]);
 }
 
 function appendOrUpdateMessage(m) {
@@ -1438,6 +1438,7 @@ function renderMessageNode(m) {
   const authorName = document.createElement("strong");
   authorName.textContent = isMine ? (me.displayName || me.username || "You") : (m.senderDisplayName || m.senderUsername || "مستخدم");
   authorName.dataset.nameUid = m.senderId;
+  if (activeGroup?.members?.some(u => u.isBot && u.id === m.senderId)) authorName.dataset.bot = "1";
   applyNameStyle(authorName, isMine ? me : { nameColor: m.senderNameColor, nameFont: m.senderNameFont });
   const authorTime = document.createElement("time");
   authorTime.textContent = new Date(m.createdAt + "Z").toLocaleString("en-US", { hour: "2-digit", minute: "2-digit" });
@@ -2121,17 +2122,42 @@ $("editForm").onsubmit = async e => {
   }
 };
 
-async function loadMessages(friendId) {
-  try {
-    const data = await api("/api/messages/" + friendId);
-    const box = $("messages");
+// ذاكرة مؤقتة: الدردشة التي فُتحت سابقاً تظهر فوراً ثم تُحدَّث من الخادم
+const chatCache = new Map(), chatLimit = new Map(), chatSeq = {};
+async function loadChat(key, url, box, draw, isActive) {
+  const seq = chatSeq[box.id] = (chatSeq[box.id] || 0) + 1;
+  const same = box.dataset.chat === key, cached = chatCache.get(key);
+  const paint = (data, keep) => {
+    const fromBottom = box.scrollHeight - box.scrollTop;
     box.innerHTML = "";
-    data.messages.forEach(m => box.append(decorateMentions(renderMessageNode(m), m.senderId)));
-    refreshMessageGrouping();
-    box.scrollTop = box.scrollHeight;
+    if (data.more) {
+      const older = document.createElement("button");
+      older.type = "button"; older.className = "load-older"; older.textContent = "تحميل رسائل أقدم";
+      older.onclick = () => { chatLimit.set(key, (chatLimit.get(key) || 60) + 100); older.disabled = true; loadChat(key, url, box, draw, isActive); };
+      box.append(older);
+    }
+    draw(data.messages);
+    box.scrollTop = keep ? box.scrollHeight - fromBottom : box.scrollHeight;
+  };
+  box.dataset.chat = key;
+  if (!same) { box.innerHTML = ""; if (cached) paint(cached.data, false); }
+  try {
+    const data = await api(url + "?limit=" + (chatLimit.get(key) || 60));
+    if (seq !== chatSeq[box.id] || !isActive()) return; // المستخدم انتقل لدردشة أخرى
+    const text = JSON.stringify(data);
+    chatCache.set(key, { data, text });
+    if (!same && cached?.text === text) return;
+    paint(data, same || Boolean(cached));
   } catch (e) {
     console.error(e);
   }
+}
+function loadMessages(friendId) {
+  const box = $("messages");
+  return loadChat("u" + friendId, "/api/messages/" + friendId, box, messages => {
+    messages.forEach(m => box.append(decorateMentions(renderMessageNode(m), m.senderId)));
+    refreshMessageGrouping();
+  }, () => activeFriend?.id === friendId);
 }
 
 // ================== مؤشر "يكتب..." ==================
@@ -2328,7 +2354,10 @@ function renderGroupHeader(){
  $('groupEmojiTray').innerHTML='';
  renderGroupEmojiPicker();
 }
-async function selectGroup(group){ delete groupPings[group.id]; renderSidebarList(); if(window.matchMedia('(max-width: 768px)').matches) setMembersPanel(false); activeGroup=group; activeFriend=null; renderSidebarList(); stopMyTyping(); moveSharedPickersToGroup(true); $('emptyChat').classList.add('hidden');$('activeChat').classList.add('hidden');$('activeGroupChat').classList.remove('hidden');renderGroupHeader();if(socket) socket.emit('join-group',group.id);const d=await api(`/api/groups/${group.id}/messages`);$('groupMessages').innerHTML='';d.messages.forEach(appendGroupMessage);$('groupMessages').scrollTop=$('groupMessages').scrollHeight;openMobileChatView(); }
+async function selectGroup(group){ delete groupPings[group.id]; renderSidebarList(); if(window.matchMedia('(max-width: 768px)').matches) setMembersPanel(false); activeGroup=group; activeFriend=null; renderSidebarList(); stopMyTyping(); moveSharedPickersToGroup(true); $('emptyChat').classList.add('hidden');$('activeChat').classList.add('hidden');$('activeGroupChat').classList.remove('hidden');renderGroupHeader();if(socket) socket.emit('join-group',group.id);openMobileChatView(); await loadGroupChat(group.id); }
+function loadGroupChat(groupId){
+ return loadChat('g'+groupId,`/api/groups/${groupId}/messages`,$('groupMessages'),messages=>{for(const m of messages)appendGroupMessage(m,false,true);refreshGroupMessageGrouping();},()=>activeGroup?.id===groupId);
+}
 function loadPrivateEmoji(img,url,onError){if(String(url).startsWith('/site-emojis/')){img.onerror=()=>{if(typeof onError==='function')onError();};img.src=url;return;}fetch(url,{headers:headers()}).then(r=>{if(!r.ok)throw new Error('emoji');return r.blob();}).then(blob=>{img.src=URL.createObjectURL(blob);}).catch(()=>{if(typeof onError==='function')onError();});}
 function refreshGroupMessageGrouping() {
  const rows=Array.from($('groupMessages').querySelectorAll('.group-message-row')); let previous=null;
@@ -2339,7 +2368,7 @@ function replaceGroupMessage(m) {
  const next=old.nextElementSibling; old.remove(); appendGroupMessage(m,false);
  if(next){const fresh=$('groupMessages').querySelector(`[data-msg-id="${m.id}"]`);if(fresh){next.before(fresh);refreshGroupMessageGrouping();}}
 }
-function appendGroupMessage(m,scroll=true){
+function appendGroupMessage(m,scroll=true,bulk=false){
  if(!activeGroup||Number(m.groupId)!==Number(activeGroup.id))return;
  if($(`groupMessages`).querySelector(`[data-msg-id="${m.id}"]`))return;
  const mine=Number(m.senderId)===Number(me.id), row=document.createElement('div');
@@ -2358,7 +2387,7 @@ function appendGroupMessage(m,scroll=true){
  (m.reactions||[]).forEach(reaction=>{const chip=document.createElement('button');chip.type='button';chip.className='reaction-chip'+(reaction.userIds.includes(me.id)?' reacted':'');chip.append(reactionGlyph(reaction.emoji),` ${reaction.count}`);chip.title='إضافة أو إزالة التفاعل';chip.onclick=ev=>{ev.stopPropagation();toggleMessageReaction(m.id,reaction.emoji,activeGroup.id);};reactionBar.append(chip);});
  if(reactionBar.children.length)message.append(reactionBar);
  message.oncontextmenu=e=>{e.preventDefault();if(isTouchDevice())return;showContextMenu(e.clientX,e.clientY,m,true);};
- row.append(avatarWrap,message);attachMessageToolbar(row,m,true);decorateMentions(row,m.senderId);$('groupMessages').append(row);refreshGroupMessageGrouping();if(scroll)$('groupMessages').scrollTop=$('groupMessages').scrollHeight;
+ row.append(avatarWrap,message);attachMessageToolbar(row,m,true);decorateMentions(row,m.senderId);$('groupMessages').append(row);if(!bulk)refreshGroupMessageGrouping();if(scroll)$('groupMessages').scrollTop=$('groupMessages').scrollHeight;
 }
 async function showGroupCode(group){
  const ok=await appDialog({title:'كود القروب',description:'شارك هذا الكود مع من تريد دخوله إلى القروب.',icon:'🔑',fields:[{label:'الكود',value:group.inviteCode}],confirmText:'نسخ الكود'});
@@ -2378,6 +2407,7 @@ $('manageGroupBtn').onclick=async()=>{
    ...(activeGroup.avatarUrl?[{value:'removeAvatar',icon:'🧹',label:'إزالة صورة المجموعة',description:'الرجوع إلى الأيقونة الافتراضية'}]:[]),
    {value:'emojis',icon:'😊',label:'رفع إيموجيات',description:`أضف إيموجيات خاصة بالمجموعة (اختر أي عدد من الصور معاً، بدون حد أقصى) · الحالية: ${(activeGroup.emojis||[]).length}`},
    {value:'stickers',icon:'🎴',label:'رفع ملصقات',description:`أضف ملصقات تظهر في قائمة الملصقات لأعضاء المجموعة (بدون حد أقصى للعدد) · الحالية: ${(activeGroup.stickers||[]).length}`},
+   activeGroup.members.some(m=>m.isBot)?{value:'botRemove',icon:'🤖',label:'إزالة ClearBot',description:'لن يعمل أمر /clear بعد إزالته'}:{value:'botAdd',icon:'🤖',label:'إضافة ClearBot',description:'بوت يحذف رسائل القروب بأمر /clear'},
    {value:'kick',icon:'👤',label:'طرد عضو',description:'إزالة عضو من هذه المجموعة'},
    {value:'delete',icon:'🗑️',label:'حذف المجموعة',description:'حذف المجموعة ومحتواها نهائياً',danger:true}
  ]:[
@@ -2385,7 +2415,9 @@ $('manageGroupBtn').onclick=async()=>{
    {value:'leave',icon:'🚪',label:'مغادرة المجموعة',description:'لن تتمكن من رؤية رسائلها أو إيموجياتها بعد المغادرة',danger:true}
  ];
  const choice=await appDialog({title:'إعدادات المجموعة',description:isOwner?`إدارة إعدادات «${activeGroup.name}» والأعضاء.`:`«${activeGroup.name}» · ${activeGroup.members.length} عضو`,icon:'⚙️',mode:'actions',actions});
- if(choice==='code'){
+ if(choice==='botAdd'||choice==='botRemove'){
+  try{const d=await api(`/api/groups/${activeGroup.id}/bot`,{method:choice==='botAdd'?'POST':'DELETE'});activeGroup=d.group;await loadGroups();renderGroupHeader();}catch(e){alert(e.message);}
+ }else if(choice==='code'){
   await showGroupCode(activeGroup);
  }else if(choice==='rename'){
   const name=await appDialog({title:'تغيير اسم المجموعة',description:'سيظهر الاسم الجديد لجميع أعضاء المجموعة.',icon:'✏️',fields:[{label:'الاسم الجديد',value:activeGroup.name,required:true,maxLength:40}],confirmText:'حفظ الاسم'});if(!name||name.trim()===activeGroup.name)return;
@@ -2479,7 +2511,17 @@ function renderGroupComposerPreviews(){
 $('groupAttachBtn').onclick=()=>$('groupImageInput').click();
 $('groupImageInput').onchange=e=>{const files=Array.from(e.target.files||[]),allowed=files.slice(0,10-pendingGroupFiles.length);if(files.length>allowed.length)alert('يمكنك إرسال 10 صور أو فيديوهات كحد أقصى.');pendingGroupFiles.push(...allowed);renderGroupComposerPreviews();e.target.value='';};
 $('cancelGroupReply').onclick=()=>{groupReplyingTo=null;$('groupReplyPreview').classList.add('hidden');};
-$('groupMessageForm').onsubmit=async e=>{e.preventDefault();if(!activeGroup)return;const input=$('groupMessageInput'),body=input.value.trim();if(!body&&!pendingGroupFiles.length)return;if(!sendAllowed())return;const fd=new FormData();fd.append('body',applyHeartShortcut(body));pendingGroupFiles.forEach(f=>fd.append('images',f));if(groupReplyingTo)fd.append('replyToId',groupReplyingTo.id);try{await api(`/api/groups/${activeGroup.id}/messages`,{method:'POST',body:fd});input.value='';groupReplyingTo=null;$('groupReplyPreview').classList.add('hidden');clearGroupComposer();}catch(err){alert(err.message);}};
+// /clear  أو  /clear 20  أو  /clear 20 @username
+async function runClearCommand(body,input){
+  const notify=text=>typeof miniToast==='function'?miniToast(text,4000):alert(text);
+  const m=body.match(/^\/clear(?:\s+(\d+))?(?:\s+@(\S+))?$/i);
+  if(!m)return notify('الصيغة: /clear 20 أو /clear 20 @username');
+  try{
+    const r=await api(`/api/groups/${activeGroup.id}/clear`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({count:m[1]?Number(m[1]):100,username:m[2]||''})});
+    input.value='';
+  }catch(e){notify(e.message);}
+}
+$('groupMessageForm').onsubmit=async e=>{e.preventDefault();if(!activeGroup)return;const input=$('groupMessageInput'),body=input.value.trim();if(!body&&!pendingGroupFiles.length)return;if(/^\/clear(\s|$)/i.test(body))return runClearCommand(body,input);if(!sendAllowed())return;const fd=new FormData();fd.append('body',applyHeartShortcut(body));pendingGroupFiles.forEach(f=>fd.append('images',f));if(groupReplyingTo)fd.append('replyToId',groupReplyingTo.id);try{await api(`/api/groups/${activeGroup.id}/messages`,{method:'POST',body:fd});input.value='';groupReplyingTo=null;$('groupReplyPreview').classList.add('hidden');clearGroupComposer();}catch(err){alert(err.message);}};
 $('groupMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!isTouchDevice()){e.preventDefault();$('groupMessageForm').requestSubmit();}});
 
 function stopMyTyping() {
@@ -4562,7 +4604,7 @@ function renderGroupMembers() {
       wrap.append(av, dot);
       const meta = document.createElement('div'); meta.className = 'friend-meta';
       const name = document.createElement('b');
-      name.textContent = user.displayName + (Number(m.id) === Number(activeGroup.ownerId) ? ' 👑' : '');
+      name.textContent = user.displayName + (m.isBot ? ' [BOT]' : '') + (Number(m.id) === Number(activeGroup.ownerId) ? ' 👑' : '');
       applyNameStyle(name, user);
       const sub = document.createElement('p'); sub.textContent = user.status ? '🏷️ ' + user.status : '@' + user.username;
       meta.append(name, sub); left.append(wrap, meta); el.append(left);
