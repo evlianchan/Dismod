@@ -11,12 +11,12 @@
   .sp-strip{display:flex;align-items:center;height:100%}
   .sp-card{flex:none;width:150px;height:200px;margin:0 8px;border-radius:12px;border:2px solid #4caf50;box-shadow:inset 0 0 15px #4caf5066;background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:700;text-align:center;color:#fff;font-family:inherit;padding:6px}
   .sp-card.gold{border-color:#ffd700;box-shadow:inset 0 0 18px #ffd70099}
-  .sp-card img{width:96px;height:96px}.sp-card .coin{font-size:54px}
-  .sp-btn{padding:16px 56px;font:800 22px inherit;border:0;border-radius:8px;background:#fbbf24;color:#000;cursor:pointer;box-shadow:0 0 30px #fbbf2480}
+  .sp-card img{width:96px;height:96px;object-fit:contain}.sp-coin{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-inline-start:6px}
+  .sp-btn{padding:16px 56px;font-family:inherit;font-size:22px;font-weight:800;border:0;border-radius:8px;background:#fbbf24;color:#000;cursor:pointer;box-shadow:0 0 30px #fbbf2480}
   .sp-btn:disabled{background:#555;color:#bbb;box-shadow:none;cursor:default}
   .sp-small{padding:8px 16px;border:1px solid #ffffff4d;border-radius:6px;background:#ffffff14;color:#fff;font:inherit;cursor:pointer}
   .sp-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
-  .sp-grid .sp-card{width:auto;height:250px;margin:0}
+  .sp-grid .sp-card{width:auto;height:auto;margin:0;padding:18px 8px 12px;justify-content:flex-start}
   .sp-prof{position:relative;width:84px;height:84px}.sp-prof img{width:100%;height:100%}
   .sp-card.locked img{filter:saturate(.6) brightness(.8)}
   .sp-result{min-height:28px;font-size:20px;text-align:center}
@@ -26,10 +26,12 @@
   const pic = src => { const i = el("img"); i.src = src; i.alt = ""; return i; };
   const card = prize => {
     const set = SETS.find(s => s.id === prize.set), c = el("div", "sp-card" + (set ? " gold" : ""));
+    c.dir = "rtl";
     if (set) c.append(pic(uri(avatar(set))), el("span", "", set.name));
-    else c.append(el("span", "coin", "🪙"), el("span", "", prize.coins + " عملة"));
+    else c.append(pic("/coin.png"), el("span", "", prize.coins + " عملة"));
     return c;
   };
+  const balance = (box, n) => { const i = pic("/coin.png"); i.className = "sp-coin"; box.replaceChildren(`رصيدك: ${n}`, i); };
   const random = () => Math.random() < .3 ? { set: SETS[Math.random() * SETS.length | 0].id } : { coins: 500 + (Math.random() * 26 | 0) * 100 };
   const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
   function remove() { page?.remove(); page = null; }
@@ -47,7 +49,8 @@
     const roller = el("div", "sp-roller"), strip = el("div", "sp-strip"), msg = el("div", "sp-result", typeof result === "string" ? result : "");
     for (let i = 0; i < 12; i++) strip.append(card(random()));
     roller.append(strip);
-    const coins = el("div", "", `رصيدك: ${data.coins} 🪙`);
+    const coins = el("div");
+    balance(coins, data.coins);
     const btn = el("button", "sp-btn", data.used ? "عد غداً" : "Spin");
     btn.disabled = data.used;
     btn.onclick = async () => {
@@ -62,7 +65,7 @@
       setTimeout(() => {
         const set = SETS.find(s => s.id === r.prize.set);
         msg.textContent = set ? `🏆 ربحت طقم "${set.name}" الأسطوري!` : `🎉 ربحت ${r.prize.coins} عملة!`;
-        coins.textContent = `رصيدك: ${r.coins} 🪙`; btn.textContent = "عد غداً";
+        balance(coins, r.coins); btn.textContent = "عد غداً";
         if (set) setTimeout(() => { if (page === mine) open(msg.textContent); }, 1500);
       }, 5100);
     };
