@@ -30,7 +30,8 @@
     frozenaurora: { dark: true, color: "#0d2b36" },
     steampunk: { dark: true, color: "#241708" },
     sakuradusk: { dark: true, color: "#2b1422" },
-    sandstorm: { dark: true, color: "#2e2210" }
+    sandstorm: { dark: true, color: "#2e2210" },
+    netrunner: { dark: true, color: "#1a0b10" }
   };
   // الثيمات القديمة: dark → midnight، وبقية الثيمات الفاتحة الملونة تصبح light
   var LEGACY = { dark: "midnight", blue: "light", purple: "light", pink: "light", green: "light", orange: "light" };
