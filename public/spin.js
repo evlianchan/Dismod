@@ -67,7 +67,7 @@
       setTimeout(() => {
         const set = SETS.find(s => s.id === r.prize.set);
         msg.textContent = set ? `🏆 You won the ${RARITY[set.tier].name} set "${set.name}"!` : `🎉 You won ${r.prize.coins} coins!`;
-        balance(coins, r.coins); btn.textContent = "Come back tomorrow"; showCollection(r.history);
+        balance(coins, r.coins); btn.textContent = "Come back tomorrow"; showCollection(r.history || []);
         if (set) setTimeout(() => { if (page === mine) open(msg.textContent); }, 1500);
       }, 5100);
     };
@@ -90,7 +90,7 @@
       else list.append(el("span", "", "📦"), "No items collected yet.");
       panel.replaceChildren(ph, list);
     };
-    showCollection(data.history);
+    showCollection(data.history || []);
     wrap.append(coins, roller, btn, msg, panel, el("h3", "", "All sets: avatar + profile frame"), grid);
   }
   $("spinBtn").onclick = () => open();
