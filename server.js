@@ -1448,7 +1448,7 @@ app.get("/api/profile-frame/:userId", auth, (req, res) => {
 app.post("/api/profile-frame", auth, (req, res) => {
   const frame = String(req.body?.frame ?? "");
   if (!PROFILE_FRAMES.includes(frame)) return res.status(400).json({ error: "إطار غير معروف." });
-  if (frame.startsWith("spin-") && !userMayUseDecoration(req.user.id, frame)) return res.status(403).json({ error: "هذا الإطار يُربح من الـ Spin." });
+  if (frame.startsWith("spin-") && !userMayUseDecoration(req.user.id, frame)) return res.status(403).json({ error: "This frame can only be won from Spin." });
   db.prepare("UPDATE users SET profile_frame = ? WHERE id = ?").run(frame || null, req.user.id);
   io.emit("profile-frame", { userId: req.user.id, frame });
   res.json({ ok: true, frame });
@@ -2819,21 +2819,30 @@ CREATE TABLE IF NOT EXISTS spin_wins (user_id INTEGER NOT NULL, set_id TEXT NOT 
 for (const s of spinArt.SETS) {
   fs.writeFileSync(path.join(SPIN_DIR, s.id + ".svg"), spinArt.avatar(s));
   if (!decorationExists(s.id)) db.prepare("INSERT INTO site_decorations(deco_key,name,url,game_only) VALUES(?,?,?,1)").run(s.id, s.name, "/spin-frames/" + s.id + ".svg");
+  db.prepare("UPDATE site_decorations SET name = ? WHERE deco_key = ?").run(s.name, s.id);
   PROFILE_FRAMES.push(s.id);
 }
 const spinDay = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const spinState = id => ({
   used: !!db.prepare("SELECT 1 FROM spin_log WHERE user_id = ? AND day = ?").get(id, spinDay()),
   owned: db.prepare("SELECT set_id FROM spin_wins WHERE user_id = ?").all(id).map(r => r.set_id),
-  coins: userCoinState(id).coins
+  coins: userCoinState(id).coins,
+  history: db.prepare("SELECT prize FROM spin_log WHERE user_id = ? ORDER BY day DESC").all(id).map(r => JSON.parse(r.prize))
 });
 app.get("/api/spin", auth, (req, res) => res.json(spinState(req.user.id)));
 const doSpin = db.transaction(id => {
   const state = spinState(id);
   if (state.used) return null;
   const left = spinArt.SETS.filter(s => !state.owned.includes(s.id));
-  // 20% طقم لا يملكه، وإلا عملات من 500 إلى 3000
-  const prize = left.length && crypto.randomInt(100) < 20 ? { set: left[crypto.randomInt(left.length)].id } : { coins: crypto.randomInt(500, 3001) };
+  // 20% طقم لا يملكه (حسب ندرة الدرجة)، وإلا عملات من 500 إلى 3000
+  let prize = { coins: crypto.randomInt(500, 3001) };
+  if (left.length && crypto.randomInt(100) < 20) {
+    const tiers = [...new Set(left.map(s => s.tier))];
+    let roll = crypto.randomInt(tiers.reduce((n, t) => n + spinArt.RARITY[t].weight, 0));
+    const tier = tiers.find(t => (roll -= spinArt.RARITY[t].weight) < 0);
+    const pool = left.filter(s => s.tier === tier);
+    prize = { set: pool[crypto.randomInt(pool.length)].id };
+  }
   db.prepare("INSERT INTO spin_log(user_id,day,prize) VALUES(?,?,?)").run(id, spinDay(), JSON.stringify(prize));
   if (prize.set) db.prepare("INSERT INTO spin_wins(user_id,set_id) VALUES(?,?)").run(id, prize.set);
   else db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(prize.coins, id);
@@ -2841,14 +2850,14 @@ const doSpin = db.transaction(id => {
 });
 app.post("/api/spin", auth, (req, res) => {
   const prize = doSpin(req.user.id);
-  if (!prize) return res.status(429).json({ error: "استعملت لفة اليوم، عد غداً." });
+  if (!prize) return res.status(429).json({ error: "You already used today’s spin. Come back tomorrow." });
   io.to("user:" + req.user.id).emit("coins-updated", { ...userCoinState(req.user.id), earned: prize.coins || 0 });
   if (prize.set) io.to("user:" + req.user.id).emit("site-assets-updated");
   res.json({ prize, ...spinState(req.user.id) });
 });
 app.post("/api/spin/equip", auth, (req, res) => {
   const id = String(req.body?.id ?? "");
-  if (!spinArt.SETS.some(s => s.id === id) || !userMayUseDecoration(req.user.id, id)) return res.status(403).json({ error: "لا تملك هذا الطقم." });
+  if (!spinArt.SETS.some(s => s.id === id) || !userMayUseDecoration(req.user.id, id)) return res.status(403).json({ error: "You don’t own this set." });
   db.prepare("UPDATE users SET avatar_decoration = ?, profile_frame = ? WHERE id = ?").run(id, id, req.user.id);
   io.emit("user-updated", safeUser(db.prepare("SELECT * FROM users WHERE id = ?").get(req.user.id)));
   io.emit("profile-frame", { userId: req.user.id, frame: id });
