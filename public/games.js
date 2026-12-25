@@ -8,8 +8,26 @@
     mole:   { name: "اضرب الخلد", icon: "🔨", goal: "20 إصابة خلال 30 ثانية" }
   };
   document.head.insertAdjacentHTML("beforeend", `<style>
-  #gamesModal{position:fixed;inset:0;z-index:900;display:grid;place-items:center;background:rgba(0,0,0,.7);padding:12px}
-  #gamesModal .g-box{width:min(440px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel,#2b2d31);color:var(--text,#eee);border:1px solid var(--line,#444);border-radius:14px;padding:16px}
+  #gamesPage{position:fixed;inset:0;z-index:900;overflow:auto;background:#191c29;color:#eef;padding:16px}
+  #gamesPage .g-head{max-width:1100px;margin:0 auto 24px}
+  .g-box{width:min(440px,100%);margin:0 auto}
+  .g-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:110px 70px;padding:80px 0 40px;max-width:1100px;margin:0 auto}
+  .gc{--h:330px;width:calc(var(--h) / 1.5);height:var(--h);position:relative;display:flex;justify-content:center;align-items:flex-end;padding:0 16px;perspective:2500px;border:0;background:none;color:#fff;font:inherit;cursor:pointer}
+  .gc .wrapper{position:absolute;inset:0;z-index:-1;transition:all .5s}
+  .gc .cover{width:100%;height:100%;object-fit:cover;border-radius:6px}
+  .gc .wrapper::before,.gc .wrapper::after{content:"";position:absolute;left:0;width:100%;transition:all .5s}
+  .gc .wrapper::before{top:0;height:100%;opacity:0;background:linear-gradient(to top,transparent 46%,rgba(12,13,19,.5) 68%,#0c0d13 97%)}
+  .gc .wrapper::after{bottom:0;height:80px;background:linear-gradient(to bottom,transparent,rgba(12,13,19,.7) 45%,#0c0d13 97%)}
+  .gc .title{width:100%;padding-bottom:14px;transition:transform .5s;text-shadow:0 2px 8px #000}
+  .gc .title b{display:block;font-size:24px}.gc .title small{display:block;font-size:12px;opacity:.85}
+  .gc .character{position:absolute;bottom:0;left:0;width:100%;z-index:-1;opacity:0;transition:all .5s;pointer-events:none}
+  .gc .prize{position:absolute;top:6px;right:6px;width:46px;height:46px;object-fit:contain}
+  .gc:is(:hover,:focus-visible) .wrapper{transform:perspective(900px) translateY(-5%) rotateX(25deg) translateZ(0);box-shadow:2px 35px 32px -8px rgba(0,0,0,.75)}
+  .gc:is(:hover,:focus-visible) .wrapper::before{opacity:1}.gc:is(:hover,:focus-visible) .wrapper::after{height:120px}
+  .gc:is(:hover,:focus-visible) .title{transform:translate3d(0,8px,100px)}
+  .gc:is(:hover,:focus-visible) .character{opacity:1;transform:translate3d(0,-30%,100px)}
+  @media (hover:none){.gc .character{opacity:1;transform:translateY(-22%)}}
+  @media (prefers-reduced-motion:reduce){.gc *{transition:none!important}}
   .g-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}.g-head h3{margin:0;flex:1;font-size:18px}
   .g-btn{min-height:40px;padding:8px 14px;border:0;border-radius:8px;background:var(--accent,#5865f2);color:#fff;font:inherit;cursor:pointer}
   .g-btn.ghost{background:rgba(127,127,127,.22);color:inherit}
@@ -19,7 +37,7 @@
   .g-status{text-align:center;margin:8px 0;min-height:22px}
   .g-grid{display:grid;gap:6px;width:min(100%,340px);margin:0 auto;direction:ltr;touch-action:none}
   .g-cell{aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:8px;background:rgba(127,127,127,.22);color:inherit;font-size:28px;font-weight:700;cursor:pointer;padding:0;min-width:0}
-  #gamesModal canvas{display:block;width:min(100%,340px);margin:0 auto;border-radius:10px;touch-action:none}
+  #gamesPage canvas{display:block;width:min(100%,340px);margin:0 auto;border-radius:10px;touch-action:none}
   .g-pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:10px;direction:ltr}
   </style>`);
 
@@ -27,32 +45,38 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  function close() { stop(); stop = () => {}; run++; modal?.remove(); modal = null; }
+  function remove() { stop(); stop = () => {}; run++; modal?.remove(); modal = null; }
+  function close() { if (history.state?.games) history.back(); else remove(); }
   function shell(title, back) {
     stop(); stop = () => {}; run++;
     if (!modal) {
-      modal = el("div"); modal.id = "gamesModal";
-      modal.onmousedown = e => { if (e.target === modal) close(); };
+      modal = el("div"); modal.id = "gamesPage"; modal.dir = "rtl";
       document.body.append(modal);
+      if (!history.state?.games) history.pushState({ games: true }, "", "#games");
     }
-    const box = el("div", "g-box"), head = el("div", "g-head"), x = el("button", "g-btn ghost", "×");
-    box.dir = "rtl"; head.append(el("h3", "", title));
-    if (back) { const b = el("button", "g-btn ghost", "رجوع"); b.onclick = menu; head.append(b); }
-    x.onclick = close; x.setAttribute("aria-label", "Close"); head.append(x);
-    box.append(head); modal.replaceChildren(box);
+    const head = el("div", "g-head"), box = el("div", back ? "g-box" : "g-cards");
+    const home = el("button", "g-btn ghost", back ? "كل الألعاب" : "العودة للدردشة");
+    home.onclick = back ? menu : close;
+    head.append(el("h3", "", title), home);
+    modal.replaceChildren(head, box); modal.scrollTop = 0;
     return box;
   }
   async function menu() {
-    const box = shell("🎮 الألعاب");
+    const box = shell("الألعاب");
     const mine = run;
     try { list = (await api("/api/games")).games; }
     catch (e) { box.append(el("p", "g-status", e.message)); return; }
     if (mine !== run) return;
     for (const g of list) {
-      const i = INFO[g.id], card = el("button", "g-card"), mid = el("span");
-      mid.append(el("b", "", i.name), el("small", "", i.goal), el("small", "", g.won ? "✅ ربحت الإطار" : "🎁 اربح الإطار"));
-      card.append(el("span", "g-emoji", i.icon), mid);
-      if (g.reward) { const img = el("img", "g-reward"); img.src = g.reward.url; img.alt = g.reward.name; card.append(img); }
+      const i = INFO[g.id];
+      if (!i) continue; // لعبة مسجلة في السيرفر ولم تُكتب واجهتها بعد
+      const card = el("button", "gc"), wrap = el("span", "wrapper"), title = el("span", "title");
+      const img = (cls, src, alt = "") => { const e = el("img", cls); e.src = src; e.alt = alt; return e; };
+      card.type = "button";
+      wrap.append(img("cover", GameArt.cover(g.id)));
+      title.append(el("b", "", i.name), el("small", "", i.goal), el("small", "", g.won ? "✅ ربحت الإطار" : "🎁 اربح الإطار"));
+      card.append(wrap, title, img("character", GameArt.character(g.id)));
+      if (g.reward) card.append(img("prize", g.reward.url, g.reward.name));
       card.onclick = () => play(g.id);
       box.append(card);
     }
@@ -222,6 +246,7 @@
 
   $("gamesBtn").onclick = menu;
   addEventListener("keydown", e => { if (e.key === "Escape" && modal) close(); });
+  addEventListener("popstate", () => { if (history.state?.games) menu(); else remove(); }); // زر الرجوع
 
   // ===== قسم المشرف داخل قائمة Ctrl + M =====
   window.loadGameAdmin = async function (data) {
