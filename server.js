@@ -1219,7 +1219,7 @@ function intField(v, min, max) { const n = parseInt(v, 10); return Number.isInte
 const FREE_THEMES = ["discord", "light", "midnight"];
 const THEME_PRICES = { graphite: 3500, amethyst: 3500, rose: 3500, emerald: 3500, ember: 3500, amoled: 3500,
   ocean: 3500, crimson: 3500, gold: 3500, lavender: 3500, mint: 3500, sunset: 3500, sakura: 3500, cyber: 3500, coffee: 3500, slate: 3500, aurora: 3500, winter: 3500, anime: 3500,
-  cyberneon: 3500, deepocean: 3500, solarflare: 3500, amethystvoid: 3500, frozenaurora: 3500, steampunk: 3500, sakuradusk: 3500, sandstorm: 3500 };
+  cyberneon: 3500, deepocean: 3500, solarflare: 3500, amethystvoid: 3500, frozenaurora: 3500, steampunk: 3500, sakuradusk: 3500, sandstorm: 3500, netrunner: 3500 };
 db.exec("CREATE TABLE IF NOT EXISTS theme_purchases (user_id INTEGER NOT NULL, theme TEXT NOT NULL, price INTEGER NOT NULL DEFAULT 0, purchased_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, theme))");
 // ثيمات أُزيلت: نعيد العملات لمن اشتراها (مرة واحدة لأن السجل يُحذف)
 db.transaction(() => {
@@ -1325,18 +1325,38 @@ fs.mkdirSync(GAME_FRAME_DIR, { recursive: true });
 app.use("/game-frames", express.static(GAME_FRAME_DIR));
 // minSeconds: أقل وقت معقول للفوز (حماية بسيطة من إرسال الفوز مباشرة)
 const GAMES = {
-  memory: { name: "Memory", minSeconds: 6, colors: ["#8b5cf6", "#22d3ee"], mark: "◆" },
-  snake:  { name: "Snake", minSeconds: 8, colors: ["#22c55e", "#bef264"], mark: "●" },
-  xo:     { name: "XO", minSeconds: 2, colors: ["#38bdf8", "#f472b6"], mark: "✦" },
-  g2048:  { name: "2048", minSeconds: 20, colors: ["#f59e0b", "#fde047"], mark: "♛" },
-  mole:   { name: "Whack-a-mole", minSeconds: 25, colors: ["#ef4444", "#fb923c"], mark: "★" }
+  memory: { name: "Memory", minSeconds: 6, colors: ["#7c3aed", "#67e8f9"], top: "gem", side: "star" },
+  snake:  { name: "Snake", minSeconds: 8, colors: ["#15803d", "#bef264"], top: "flower", side: "leaf" },
+  xo:     { name: "XO", minSeconds: 2, colors: ["#2563eb", "#f9a8d4"], top: "heart", side: "wing" },
+  g2048:  { name: "2048", minSeconds: 20, colors: ["#b45309", "#fde68a"], top: "crown", side: "leaf" },
+  mole:   { name: "Whack-a-mole", minSeconds: 25, colors: ["#b91c1c", "#fdba74"], top: "crown", side: "flame" },
+  simon:  { name: "Simon", minSeconds: 8, colors: ["#c026d3", "#5eead4"], top: "star", side: "gem" },
+  mines:  { name: "Minesweeper", minSeconds: 4, colors: ["#334155", "#7dd3fc"], top: "gem", side: "wing" },
+  flappy: { name: "Flappy", minSeconds: 12, colors: ["#0284c7", "#f0f9ff"], top: "star", side: "wing" },
+  math:   { name: "Math", minSeconds: 10, colors: ["#be185d", "#fbcfe8"], top: "flower", side: "flower" }
 };
-function gameFrameSvg({ colors: [a, b], mark }) {
-  const marks = [0, 72, 144, 216, 288].map((d, i) => {
-    const r = d * Math.PI / 180, x = (64 + 55 * Math.sin(r)).toFixed(1), y = (64 - 55 * Math.cos(r)).toFixed(1);
-    return `<text x="${x}" y="${y}" font-size="${i ? 13 : 20}" text-anchor="middle" dominant-baseline="central" fill="${b}" stroke="#1e1b2e" stroke-width="2" paint-order="stroke">${mark}</text>`;
-  }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><circle cx="64" cy="64" r="53" fill="none" stroke="url(#g)" stroke-width="7"/><circle cx="64" cy="64" r="58.5" fill="none" stroke="${a}" stroke-width="1.5" stroke-dasharray="2 6"/>${marks}</svg>`;
+// الأشكال مرسومة حول (0,0) ورأسها للأعلى (خارج الحلقة)
+function frameShape(kind) {
+  const star = r => Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, d = i % 2 ? r * .45 : r; return `${(d * Math.sin(a)).toFixed(1)},${(-d * Math.cos(a)).toFixed(1)}`; }).join(" ");
+  switch (kind) {
+    case "gem": return `<path d="M0-10 8-2 0 10-8-2Z"/><path d="M0-10 3-2 0 10-3-2Z" fill="#fff" opacity=".55" stroke="none"/>`;
+    case "star": return `<polygon points="${star(9)}"/>`;
+    case "heart": return `<path d="M0 8C-14-2-7-12 0-5 7-12 14-2 0 8Z"/>`;
+    case "crown": return `<path d="M-13 5-15-9-6-2 0-12 6-2 15-9 13 5Z"/><circle cy="0" r="2.500" fill="#fff" stroke="none"/>`;
+    case "leaf": return `<path d="M-2 4Q-16 1-17-9-6-9-2 4ZM2 4Q16 1 17-9 6-9 2 4Z"/>`;
+    case "flame": return `<path d="M-10 5Q-14-4-6-12-6-3-1-4-2-11 4-15 3-6 9-5L11-10Q16 1 9 5Z"/>`;
+    case "wing": return `<path d="M-1 3Q-8-12-21-10-17-6-20-4-14-3-16 1-9 0-10 4ZM1 3Q8-12 21-10 17-6 20-4 14-3 16 1 9 0 10 4Z"/>`;
+    default: return [0, 72, 144, 216, 288].map(a => `<ellipse cy="-5" rx="3.800" ry="5" transform="rotate(${a})"/>`).join("") + `<circle r="2.800" fill="#fde047"/>`;
+  }
+}
+function gameFrameSvg({ colors: [a, b], top, side }) {
+  const at = (deg, kind, scale) => {
+    const r = deg * Math.PI / 180;
+    return `<g transform="translate(${(64 + 51 * Math.sin(r)).toFixed(1)} ${(64 - 51 * Math.cos(r)).toFixed(1)}) rotate(${deg}) scale(${scale})" fill="url(#g)" stroke="${a}" stroke-width="1.300" stroke-linejoin="round">${frameShape(kind)}</g>`;
+  };
+  const dots = [30, 60, 150, 210, 300, 330].map(d => { const r = d * Math.PI / 180; return `<circle cx="${(64 + 59 * Math.sin(r)).toFixed(1)}" cy="${(64 - 59 * Math.cos(r)).toFixed(1)}" r="1.500" fill="${b}"/>`; }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
+<circle cx="64" cy="64" r="53" fill="none" stroke="${b}" stroke-width="11" opacity=".18"/><circle cx="64" cy="64" r="51.500" fill="none" stroke="url(#g)" stroke-width="6.500"/><circle cx="64" cy="64" r="49" fill="none" stroke="#fff" stroke-width=".800" opacity=".6"/>${dots}${at(90, side, 1.05)}${at(270, side, 1.05)}${at(135, side, .85)}${at(225, side, .85)}${at(180, "gem", 1.1)}${at(0, top, 1.1)}</svg>`;
 }
 for (const [id, g] of Object.entries(GAMES)) {
   const key = "game-" + id, url = "/game-frames/" + key + ".svg";
