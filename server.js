@@ -217,6 +217,10 @@ function sendCooldown(req, res, next) {
 // ===== المتجر والعملات =====
 // إطارات المتجر: مقفلة (shop_only) ولا يستعملها إلا من اشتراها بالعملات. تُدار من القائمة المخفية Ctrl + M
 try { db.exec("ALTER TABLE site_decorations ADD COLUMN shop_only INTEGER NOT NULL DEFAULT 0;"); } catch (e) {}
+// إطارات الألعاب: مقفلة (game_only) ولا يستعملها إلا من ربحها
+try { db.exec("ALTER TABLE site_decorations ADD COLUMN game_only INTEGER NOT NULL DEFAULT 0;"); } catch (e) {}
+db.exec(`CREATE TABLE IF NOT EXISTS game_rewards (game TEXT PRIMARY KEY, deco_key TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS game_wins (user_id INTEGER NOT NULL, game TEXT NOT NULL, deco_key TEXT NOT NULL, won_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, game, deco_key));`);
 try { db.exec("ALTER TABLE users ADD COLUMN coins INTEGER NOT NULL DEFAULT 0;"); } catch (e) {}
 try { db.exec("ALTER TABLE users ADD COLUMN coin_progress INTEGER NOT NULL DEFAULT 0;"); } catch (e) {}
 db.exec(`
@@ -260,11 +264,12 @@ function awardMessageCoins(userId) {
   if (typeof io !== "undefined") io.to("user:" + userId).emit("coins-updated", { ...userCoinState(userId), earned });
 }
 const decorationExists = key => !!db.prepare("SELECT 1 FROM site_decorations WHERE deco_key = ?").get(key);
-const decorationIsLocked = key => !!db.prepare("SELECT 1 FROM site_decorations WHERE deco_key = ? AND (achievement_only = 1 OR shop_only = 1)").get(key);
+const decorationIsLocked = key => !!db.prepare("SELECT 1 FROM site_decorations WHERE deco_key = ? AND (achievement_only = 1 OR shop_only = 1 OR game_only = 1)").get(key);
 // هل يحق للمستخدم استعمال هذا الإطار؟ الإطارات العادية للجميع، وإطارات الإنجازات لمن استلمها، وإطارات المتجر لمن اشتراها
 function userMayUseDecoration(userId, key) {
   if (!decorationExists(key)) return false;
   if (!decorationIsLocked(key)) return true;
+  if (db.prepare("SELECT 1 FROM game_wins WHERE user_id = ? AND deco_key = ?").get(userId, key)) return true;
   // المشرفون (والمالك) يستعملون كل إطارات المتجر مجاناً دون شراء
   if (db.prepare("SELECT 1 FROM site_decorations WHERE deco_key = ? AND shop_only = 1").get(key) && isSiteAdmin({ id: userId })) return true;
   if (db.prepare(`SELECT 1 FROM achievement_claims c JOIN achievements a ON a.id = c.achievement_id
@@ -866,7 +871,7 @@ function siteUploader(dir, maxMb, maxFiles) { // maxFiles غير محدد = بد
   });
 }
 function siteAssets(userId) {
-  const allDecos = db.prepare("SELECT id, deco_key AS key, name, url, category_id AS categoryId, frame_scale AS scale, (achievement_only OR shop_only) AS locked FROM site_decorations ORDER BY id").all().map(d => ({ ...d, locked: !!d.locked }));
+  const allDecos = db.prepare("SELECT id, deco_key AS key, name, url, category_id AS categoryId, frame_scale AS scale, (achievement_only OR shop_only OR game_only) AS locked FROM site_decorations ORDER BY id").all().map(d => ({ ...d, locked: !!d.locked }));
   // الإطارات القابلة للاختيار: العادية + إطارات الإنجازات التي استلمها هذا المستخدم فقط
   const pickable = allDecos.filter(d => !d.locked || (userId && userMayUseDecoration(userId, d.key)));
   // إطارات الإنجازات تُرسل منفصلة لغرض العرض فقط (على صور من استلموها) ولا تدخل قائمة الاختيار
@@ -1312,6 +1317,83 @@ app.post("/api/translate", auth, async (req, res) => {
     console.error("[translate]", e.message);
     res.status(502).json({ error: "خدمة الترجمة غير متاحة حالياً." });
   }
+});
+
+// ----- الألعاب: كل لعبة تمنح إطاراً مميزاً عند الفوز (يغيّره المشرف من Ctrl + M) -----
+const GAME_FRAME_DIR = path.join(DATA_DIR, "game_frames");
+fs.mkdirSync(GAME_FRAME_DIR, { recursive: true });
+app.use("/game-frames", express.static(GAME_FRAME_DIR));
+// minSeconds: أقل وقت معقول للفوز (حماية بسيطة من إرسال الفوز مباشرة)
+const GAMES = {
+  memory: { name: "Memory", minSeconds: 6, colors: ["#8b5cf6", "#22d3ee"], mark: "◆" },
+  snake:  { name: "Snake", minSeconds: 8, colors: ["#22c55e", "#bef264"], mark: "●" },
+  xo:     { name: "XO", minSeconds: 2, colors: ["#38bdf8", "#f472b6"], mark: "✦" },
+  g2048:  { name: "2048", minSeconds: 20, colors: ["#f59e0b", "#fde047"], mark: "♛" },
+  mole:   { name: "Whack-a-mole", minSeconds: 25, colors: ["#ef4444", "#fb923c"], mark: "★" }
+};
+function gameFrameSvg({ colors: [a, b], mark }) {
+  const marks = [0, 72, 144, 216, 288].map((d, i) => {
+    const r = d * Math.PI / 180, x = (64 + 55 * Math.sin(r)).toFixed(1), y = (64 - 55 * Math.cos(r)).toFixed(1);
+    return `<text x="${x}" y="${y}" font-size="${i ? 13 : 20}" text-anchor="middle" dominant-baseline="central" fill="${b}" stroke="#1e1b2e" stroke-width="2" paint-order="stroke">${mark}</text>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><circle cx="64" cy="64" r="53" fill="none" stroke="url(#g)" stroke-width="7"/><circle cx="64" cy="64" r="58.5" fill="none" stroke="${a}" stroke-width="1.5" stroke-dasharray="2 6"/>${marks}</svg>`;
+}
+for (const [id, g] of Object.entries(GAMES)) {
+  const key = "game-" + id, url = "/game-frames/" + key + ".svg";
+  fs.writeFileSync(path.join(GAME_FRAME_DIR, key + ".svg"), gameFrameSvg(g));
+  if (!decorationExists(key)) db.prepare("INSERT INTO site_decorations(deco_key,name,url,game_only) VALUES(?,?,?,1)").run(key, g.name + " champion", url);
+}
+function gameReward(id) {
+  const chosen = db.prepare("SELECT deco_key FROM game_rewards WHERE game = ?").get(id)?.deco_key;
+  const key = chosen && decorationExists(chosen) ? chosen : "game-" + id;
+  return db.prepare("SELECT deco_key AS key, name, url, frame_scale AS scale FROM site_decorations WHERE deco_key = ?").get(key) || null;
+}
+function gamesPayload(userId) {
+  return { games: Object.keys(GAMES).map(id => {
+    const reward = gameReward(id);
+    const won = !!reward && !!db.prepare("SELECT 1 FROM game_wins WHERE user_id = ? AND game = ? AND deco_key = ?").get(userId, id, reward.key);
+    return { id, reward, won };
+  }) };
+}
+const gameStarts = new Map();
+app.get("/api/games", auth, (req, res) => res.json(gamesPayload(req.user.id)));
+app.post("/api/games/:id/start", auth, (req, res) => {
+  if (!Object.hasOwn(GAMES, req.params.id)) return res.status(404).json({ error: "Unknown game." });
+  gameStarts.set(req.user.id + ":" + req.params.id, Date.now());
+  res.json({ ok: true });
+});
+app.post("/api/games/:id/win", auth, (req, res) => {
+  const id = req.params.id, slot = req.user.id + ":" + id;
+  if (!Object.hasOwn(GAMES, id)) return res.status(404).json({ error: "Unknown game." });
+  const started = gameStarts.get(slot);
+  if (!started || Date.now() - started < GAMES[id].minSeconds * 1000) return res.status(400).json({ error: "This win couldn’t be verified. Play the game again." });
+  gameStarts.delete(slot);
+  const reward = gameReward(id);
+  if (!reward) return res.status(400).json({ error: "No reward frame for this game." });
+  const fresh = db.prepare("INSERT OR IGNORE INTO game_wins(user_id,game,deco_key) VALUES(?,?,?)").run(req.user.id, id, reward.key).changes > 0;
+  if (fresh) { // عند أول فوز فقط يُلبس الإطار تلقائياً
+    db.prepare("UPDATE users SET avatar_decoration = ? WHERE id = ?").run(reward.key, req.user.id);
+    io.emit("user-updated", safeUser(db.prepare("SELECT id, username, display_name, avatar_url, banner_url, card_banner_url, bio, status, name_color, name_font, avatar_decoration, theme_color1, theme_color2, badges, created_at FROM users WHERE id = ?").get(req.user.id)));
+    io.to("user:" + req.user.id).emit("site-assets-updated");
+  }
+  res.json({ ok: true, fresh, reward, ...gamesPayload(req.user.id) });
+});
+// المشرف: اختيار إطار موجود مقفل أو رفع صورة إطار جديدة لأي لعبة
+function adminGamesPayload(userId) {
+  return { ...gamesPayload(userId), frames: db.prepare("SELECT deco_key AS key, name FROM site_decorations WHERE achievement_only = 1 OR shop_only = 1 OR game_only = 1 ORDER BY id").all() };
+}
+app.get("/api/admin/games", auth, adminOnly, (req, res) => res.json(adminGamesPayload(req.user.id)));
+app.post("/api/admin/games/:id/frame", auth, adminOnly, siteUploader(GAME_FRAME_DIR, 8, 1), (req, res) => {
+  const id = req.params.id, file = (req.files || [])[0];
+  if (!Object.hasOwn(GAMES, id)) { discardFiles(req.files); return res.status(404).json({ error: "Unknown game." }); }
+  let key = String(req.body?.decoKey || "");
+  if (file) {
+    key = "game-" + id + "-" + crypto.randomUUID().slice(0, 8);
+    db.prepare("INSERT INTO site_decorations(deco_key,name,url,game_only) VALUES(?,?,?,1)").run(key, siteName(path.parse(file.originalname).name, GAMES[id].name), "/game-frames/" + file.filename);
+  } else if (!decorationIsLocked(key)) return res.status(400).json({ error: "Choose a frame or upload an image." });
+  db.prepare("INSERT INTO game_rewards(game,deco_key) VALUES(?,?) ON CONFLICT(game) DO UPDATE SET deco_key = excluded.deco_key").run(id, key);
+  io.emit("site-assets-updated");
+  res.json({ ok: true, ...adminGamesPayload(req.user.id) });
 });
 
 // ----- إطارات البروفايل -----
