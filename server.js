@@ -269,6 +269,7 @@ const decorationIsLocked = key => !!db.prepare("SELECT 1 FROM site_decorations W
 function userMayUseDecoration(userId, key) {
   if (!decorationExists(key)) return false;
   if (!decorationIsLocked(key)) return true;
+  if (key.startsWith("spin-")) return !!db.prepare("SELECT 1 FROM spin_wins WHERE user_id = ? AND set_id = ?").get(userId, key);
   if (db.prepare("SELECT 1 FROM game_wins WHERE user_id = ? AND deco_key = ?").get(userId, key)) return true;
   // المشرفون (والمالك) يستعملون كل إطارات المتجر مجاناً دون شراء
   if (db.prepare("SELECT 1 FROM site_decorations WHERE deco_key = ? AND shop_only = 1").get(key) && isSiteAdmin({ id: userId })) return true;
@@ -1447,6 +1448,7 @@ app.get("/api/profile-frame/:userId", auth, (req, res) => {
 app.post("/api/profile-frame", auth, (req, res) => {
   const frame = String(req.body?.frame ?? "");
   if (!PROFILE_FRAMES.includes(frame)) return res.status(400).json({ error: "إطار غير معروف." });
+  if (frame.startsWith("spin-") && !userMayUseDecoration(req.user.id, frame)) return res.status(403).json({ error: "هذا الإطار يُربح من الـ Spin." });
   db.prepare("UPDATE users SET profile_frame = ? WHERE id = ?").run(frame || null, req.user.id);
   io.emit("profile-frame", { userId: req.user.id, frame });
   res.json({ ok: true, frame });
@@ -2806,6 +2808,52 @@ CREATE INDEX IF NOT EXISTS group_messages_sender ON group_messages(sender_id);
 CREATE INDEX IF NOT EXISTS group_attachments_msg ON group_message_attachments(message_id);
 CREATE INDEX IF NOT EXISTS messages_receiver ON messages(receiver_id, sender_id, id);
 CREATE INDEX IF NOT EXISTS group_members_user ON group_members(user_id);`);
+
+// ----- Spin يومي (gacha): لفة واحدة كل يوم بتوقيت بغداد -----
+const spinArt = require("./public/spin-art.js");
+const SPIN_DIR = path.join(DATA_DIR, "spin_frames");
+fs.mkdirSync(SPIN_DIR, { recursive: true });
+app.use("/spin-frames", express.static(SPIN_DIR));
+db.exec(`CREATE TABLE IF NOT EXISTS spin_log (user_id INTEGER NOT NULL, day TEXT NOT NULL, prize TEXT NOT NULL, PRIMARY KEY(user_id, day));
+CREATE TABLE IF NOT EXISTS spin_wins (user_id INTEGER NOT NULL, set_id TEXT NOT NULL, PRIMARY KEY(user_id, set_id));`);
+for (const s of spinArt.SETS) {
+  fs.writeFileSync(path.join(SPIN_DIR, s.id + ".svg"), spinArt.avatar(s));
+  if (!decorationExists(s.id)) db.prepare("INSERT INTO site_decorations(deco_key,name,url,game_only) VALUES(?,?,?,1)").run(s.id, s.name, "/spin-frames/" + s.id + ".svg");
+  PROFILE_FRAMES.push(s.id);
+}
+const spinDay = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+const spinState = id => ({
+  used: !!db.prepare("SELECT 1 FROM spin_log WHERE user_id = ? AND day = ?").get(id, spinDay()),
+  owned: db.prepare("SELECT set_id FROM spin_wins WHERE user_id = ?").all(id).map(r => r.set_id),
+  coins: userCoinState(id).coins
+});
+app.get("/api/spin", auth, (req, res) => res.json(spinState(req.user.id)));
+const doSpin = db.transaction(id => {
+  const state = spinState(id);
+  if (state.used) return null;
+  const left = spinArt.SETS.filter(s => !state.owned.includes(s.id));
+  // 20% طقم لا يملكه، وإلا عملات من 500 إلى 3000
+  const prize = left.length && crypto.randomInt(100) < 20 ? { set: left[crypto.randomInt(left.length)].id } : { coins: crypto.randomInt(500, 3001) };
+  db.prepare("INSERT INTO spin_log(user_id,day,prize) VALUES(?,?,?)").run(id, spinDay(), JSON.stringify(prize));
+  if (prize.set) db.prepare("INSERT INTO spin_wins(user_id,set_id) VALUES(?,?)").run(id, prize.set);
+  else db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(prize.coins, id);
+  return prize;
+});
+app.post("/api/spin", auth, (req, res) => {
+  const prize = doSpin(req.user.id);
+  if (!prize) return res.status(429).json({ error: "استعملت لفة اليوم، عد غداً." });
+  io.to("user:" + req.user.id).emit("coins-updated", { ...userCoinState(req.user.id), earned: prize.coins || 0 });
+  if (prize.set) io.to("user:" + req.user.id).emit("site-assets-updated");
+  res.json({ prize, ...spinState(req.user.id) });
+});
+app.post("/api/spin/equip", auth, (req, res) => {
+  const id = String(req.body?.id ?? "");
+  if (!spinArt.SETS.some(s => s.id === id) || !userMayUseDecoration(req.user.id, id)) return res.status(403).json({ error: "لا تملك هذا الطقم." });
+  db.prepare("UPDATE users SET avatar_decoration = ?, profile_frame = ? WHERE id = ?").run(id, id, req.user.id);
+  io.emit("user-updated", safeUser(db.prepare("SELECT * FROM users WHERE id = ?").get(req.user.id)));
+  io.emit("profile-frame", { userId: req.user.id, frame: id });
+  res.json({ ok: true });
+});
 
 server.listen(PORT, () => console.log(`KRYON Chat running on ${PORT}`));
 const backups = persistence.startBackups(db, BACKUP_DIR, {
