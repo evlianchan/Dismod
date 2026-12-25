@@ -4351,6 +4351,7 @@ function openShopAdmin() {
   if (siteAdminOpen()) closeSiteAdmin();
   setShopAdminMsg("");
   $("shopAdminOverlay").classList.remove("hidden");
+  window.loadGameAdmin?.();
   renderShopAdmin();
   loadAdminShop(true);
 }
