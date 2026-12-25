@@ -16,7 +16,8 @@
     frozenaurora: ["snow", 1, 18, 2, 55],
     steampunk: ["steam", -1, 14, 18, 14],
     sakuradusk: ["petal", 1, 24, 7, 28],
-    sandstorm: ["ember", 0, 40, 1.4, 70]
+    sandstorm: ["ember", 0, 40, 1.4, 70],
+    netrunner: ["data", 1, 55, 3, 60]
   };
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -103,6 +104,10 @@
       else if (p.shape < .8) { ctx.beginPath(); ctx.moveTo(0, s * .6); ctx.bezierCurveTo(-s, -s * .1, -s * .4, -s * .9, 0, -s * .3); ctx.bezierCurveTo(s * .4, -s * .9, s, -s * .1, 0, s * .6); }
       else path([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const r = i % 2 ? s * .35 : s * .75; return [r * Math.sin(i * .6283), -r * Math.cos(i * .6283)]; }));
       ctx.fill(); }
+    else if (kind === "data") { // مطر بيانات: مربعات بذيل، وأحياناً خط تشويش
+      ctx.globalAlpha = .25 + .55 * pulse; ctx.shadowColor = p.c; ctx.shadowBlur = 8;
+      if (p.shape < .1) ctx.fillRect(0, 0, s * 12, 1.5);
+      else for (let i = 0; i < (p.shape < .55 ? 1 : 4); i++) { ctx.fillRect(0, -i * s * 2.2, s, s); ctx.globalAlpha *= .6; } }
     else { // streak و comet: خط يتلاشى خلف الجزيء
       const tail = kind === "comet" ? 1.1 : .2;
       const x = -p.vx * tail, y = -p.vy * tail, g = ctx.createLinearGradient(0, 0, x, y);
