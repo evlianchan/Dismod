@@ -665,6 +665,7 @@ async function boot() {
       try {
         const d = await api("/api/me");
         siteAdmin = !!d.siteAdmin; siteOwner = !!d.siteOwner; syncSiteAdminBtn();
+        await loadThemes(); // الثيمات تُفتح أو تُقفل فوراً حسب الصلاحية
         if (!siteAdmin && siteAdminOpen()) closeSiteAdmin();
         else if (siteAdminOpen()) { if (siteAdminTab === "admins" && !siteOwner) siteAdminTab = "stickers"; renderSiteAdmin(); }
       } catch (_) {}
@@ -2951,6 +2952,8 @@ function applyThemeData(data) {
     window.DismodTheme.set("discord");
     if (previewTheme) window.DismodTheme.preview(previewTheme);
   }
+  const note = document.querySelector("#themeMenu .theme-menu-head span");
+  if (note) note.textContent = siteAdmin ? "All themes free for admins" : "3 free · unlock more with coins";
   markActiveTheme();
 }
 async function loadThemes() {
